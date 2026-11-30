@@ -9,7 +9,7 @@ import { showWholeFrame } from "./profileFlow";
 
 const screenshotDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../docs/tickets/FE-013/screenshots",
+  "../../tmp/e2e-screenshots/FE-013",
 );
 
 test("FE-013 pokazuje jawną akcję utworzenia klasy bez efektu pustego Enter", async ({ page }) => {

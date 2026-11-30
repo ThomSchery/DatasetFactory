@@ -64,7 +64,7 @@ test("FE-021: review remains usable across mobile, tablet and desktop widths", a
     if (width >= 576) {
       expect(geometry.zoomOverlapsImage, `zoom controls cover the field at ${String(width)} px`).toBe(false);
     }
-    await page.screenshot({ path: `../docs/tickets/FE-021/review-${width}.png`, fullPage: false });
+    await page.screenshot({ path: `../tmp/e2e-screenshots/FE-021/review-${width}.png`, fullPage: false });
   }
 });
 
@@ -98,7 +98,7 @@ test("FE-021: profile overlay draws at mobile, tablet and desktop sizes", async 
     await page.mouse.up();
     await expect(page.getByLabel("Name of the drawn region")).toBeFocused();
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: `../docs/tickets/FE-021/profile-${width}.png`, fullPage: false });
+    await page.screenshot({ path: `../tmp/e2e-screenshots/FE-021/profile-${width}.png`, fullPage: false });
     await page.getByRole("button", { name: "Reject" }).click();
   }
 });

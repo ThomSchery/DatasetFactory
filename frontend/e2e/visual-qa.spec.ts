@@ -9,7 +9,7 @@ import { showWholeFrame } from "./profileFlow";
 
 const screenshotDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../docs/tickets/FE-001/screenshots",
+  "../../tmp/e2e-screenshots/FE-001",
 );
 const frontendOrigin = `http://127.0.0.1:${process.env.DF_E2E_FRONTEND_PORT ?? "5173"}`;
 

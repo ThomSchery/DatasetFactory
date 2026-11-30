@@ -10,7 +10,7 @@ import { showWholeFrame } from "./profileFlow";
 
 const screenshotDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../docs/tickets/FE-019/screenshots",
+  "../../tmp/e2e-screenshots/FE-019",
 );
 
 const visualProfile = profileFixture({

@@ -9,7 +9,7 @@ import { deterministicPng } from "./deterministicPng";
 
 const screenshotDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../docs/tickets/FE-016/screenshots",
+  "../../tmp/e2e-screenshots/FE-016",
 );
 
 const visualProfile = profileFixture({

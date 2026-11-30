@@ -90,7 +90,7 @@ test("FE-031: a finished run is deleted from the run list with its rows and file
   const dialog = page.getByRole("dialog", { name: "Delete run" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(`Run ${created.id} of ${profileName} is removed for good`);
-  await page.screenshot({ path: "../docs/tickets/FE-031/delete-run-dialog.png" });
+  await page.screenshot({ path: "../tmp/e2e-screenshots/FE-031/delete-run-dialog.png" });
 
   // Escape keeps the run.
   await page.keyboard.press("Escape");
