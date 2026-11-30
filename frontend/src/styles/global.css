@@ -8,9 +8,12 @@
 }
 
 html {
-  /* FE-037: full-window shell; use the scrollport without a reserved empty
-     gutter. The document scrolls naturally when controls exceed its height. */
-  scrollbar-gutter: auto;
+  /* FE-038: the room for the page scrollbar is always reserved. A classic bar
+     takes ~15 px, and when it appeared (a taller page, or Scan rules added by
+     choosing an engine) the whole layout - content, the bar, the
+     Upload/Profile/Run switch - jumped sideways. With a stable gutter every
+     page has the same width whether or not it scrolls. */
+  scrollbar-gutter: stable;
   background-color: var(--color-canvas-default);
   background-image: none;
   color: var(--color-text-strong-default);

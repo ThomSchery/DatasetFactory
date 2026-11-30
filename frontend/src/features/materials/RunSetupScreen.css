@@ -382,3 +382,11 @@
 /* FE-038: a picker is one row - glass, text, chevron - as in the mockup; no
    inner frame and no separator before the chevron. */
 .df-run-setup__form .df-grouped-options__separator { display: none; }
+
+/* FE-038: as on Setup, beside the panel the picture grows with the width only
+   until the page would scroll; the frame is fitted inside the capped box. */
+@media (min-width: 769px) {
+  .df-run-setup__preview .df-region-overlay {
+    max-height: var(--workspace-preview-max-height);
+  }
+}

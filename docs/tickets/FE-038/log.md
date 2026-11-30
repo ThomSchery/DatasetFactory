@@ -88,3 +88,26 @@ first scan-rule region must not be open or highlighted.
 - Scan rules: every region starts folded.
 - Tests updated for the explicit choice and folded regions; build PASS,
   full frontend suite 1051/1051.
+
+## Run preview height (2026-11-30)
+
+User: remove the side bar that suggests scrolling on /run. At 1859x881 the
+Run page was 936 px tall (picture taller than the window); only Setup had the
+`--workspace-preview-max-height` cap. Run's preview now has it from 769 px up.
+No engine chosen (the default state): the page fits at 1859x881, 1859x900,
+1400x900, 2560x1440, 769x900. It still scrolls when the content is really
+longer than the window: Scan rules with an engine that reads the layout,
+windows lower than ~810 px, phones.
+
+## Layout jump when the page scrollbar appears (2026-11-30)
+
+User: moving between pages the layout jumped sideways, and must not do so
+even when the scrollbar shows. Hiding the bar (first attempt) was replaced:
+`html { scrollbar-gutter: stable }` reserves the bar's 15 px on every page.
+Measured with a real classic scrollbar at 1400x640: without the gutter,
+Upload -> Profile moved the content right edge 1376 -> 1361 and the
+Upload/Profile/Run switch 597 -> 589; with it every page has content
+76-1361, top bar 0-1385, and Run + Tesseract (page starts to scroll) keeps
+1361 before and after. Also OK at 1400x900, 1859x881, 1200x700, 800x600.
+A page that does not scroll shows an empty dark strip where the bar would be.
+The e2e fe023-shell spec about the bar reaching the window edge is stale.
