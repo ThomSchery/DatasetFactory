@@ -13,6 +13,7 @@ import {
   runFixture,
 } from "../../test/fixtures";
 import { renderApp, stubFetch, type StubbedResponse } from "../../test/harness";
+import { classOption } from "../../test/classPicker";
 
 /*
  * FE-009-FIX1. Every regression here counts requests rather than reading state:
@@ -509,7 +510,7 @@ describe("FE-009-FIX1 — Enter belongs to the focused control inside the panel"
     await selectAndNudge(user, 1);
 
     const dialog = screen.getByRole("dialog", { name: "Edit annotation 7" });
-    await user.click(within(dialog).getByRole("option", { name: "health" }));
+    await user.click((await classOption(user, dialog, "health")));
     within(dialog).getByRole("button", { name: "Change class: assign another class to this box" }).focus();
     await user.keyboard("{Enter}");
 
@@ -608,7 +609,7 @@ describe("FE-009-FIX1 — an unsaved nudge is visible and blocks acceptance", ()
     await selectAndNudge(user);
 
     const dialog = screen.getByRole("dialog", { name: "Edit annotation 7" });
-    await user.click(within(dialog).getByRole("option", { name: "health" }));
+    await user.click((await classOption(user, dialog, "health")));
     await user.click(within(dialog).getByRole("button", { name: "Change class: assign another class to this box" }));
 
     await waitFor(() => {

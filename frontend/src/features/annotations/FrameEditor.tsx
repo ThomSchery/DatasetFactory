@@ -1267,99 +1267,6 @@ function LoadedFrameEditor({
           selected, so drawing a box never moves the panels under it into
           being.
         */}
-        <Panel className="df-review-box" title="Box">
-        <AnnotationPopover
-          annotation={popoverAnnotation}
-          autoAssignedCategoryName={
-            popoverAnnotation !== undefined &&
-            autoAssigned?.annotationId === popoverAnnotation.id
-              ? (categoryById.get(autoAssigned.categoryId) ?? autoAssigned.categoryId)
-              : undefined
-          }
-          busyKey={currentBusyKey}
-          categories={profile.categories}
-          categoryConflict={categoryConflict}
-          categoryError={categoryActionError === null ? null : errorMessage(categoryActionError)}
-          disabled={editorDisabled}
-          draft={selectedId === DRAFT_ANNOTATION_ID}
-          hasUnsavedGeometry={
-            popoverAnnotation !== undefined &&
-            selectedId !== DRAFT_ANNOTATION_ID &&
-            geometryPreview?.annotationId === popoverAnnotation.id &&
-            unsavedGeometry !== null
-          }
-          key={popoverAnnotation?.id ?? "empty"}
-          onCategoryChange={(categoryId) => {
-            if (popoverAnnotation === undefined) {
-              return;
-            }
-            if (selectedId === DRAFT_ANNOTATION_ID && draftBBox !== null) {
-              submit({
-                bbox: draftBBox,
-                categoryId,
-                expectedVersion: frame.version,
-                kind: "create",
-              });
-              return;
-            }
-            submit({
-              annotationId: popoverAnnotation.id,
-              categoryId,
-              expectedVersion: popoverAnnotation.version,
-              kind: "category",
-            });
-          }}
-          onCategoryFilterChange={() => {
-            setCategoryActionError(null);
-            // Keep the rejected normalized name as a local deny-list entry.
-            // AnnotationPopover compares it with the current proposal, so a
-            // genuinely different intent is available immediately while
-            // filtering away and back cannot restart the same `409` loop.
-            setCategoryConflict((current) => (current?.kind === "unidentified" ? current : null));
-          }}
-          onClose={() => {
-            setCategoryActionError(null);
-            setCategoryConflict(null);
-            closeSelectionContext();
-            setDraftBBox(null);
-            setSelectedId(null);
-            setGeometryPreview(null);
-          }}
-          onCreateCategory={(category) => {
-            if (popoverAnnotation === undefined) {
-              return;
-            }
-            if (selectedId === DRAFT_ANNOTATION_ID && draftBBox !== null) {
-              submit({
-                assignment: {
-                  bbox: draftBBox,
-                  expectedVersion: frame.version,
-                  kind: "draft",
-                },
-                category,
-                kind: "create-category",
-              });
-              return;
-            }
-            submit({
-              assignment: {
-                annotationId: popoverAnnotation.id,
-                expectedVersion: popoverAnnotation.version,
-                kind: "existing",
-              },
-              category,
-              kind: "create-category",
-            });
-          }}
-          onDelete={() => {
-            if (popoverAnnotation === undefined) {
-              return;
-            }
-            removeAnnotation(popoverAnnotation.id);
-          }}
-        />
-        </Panel>
-
         <Panel className="df-review-workspace__inspector" title="Annotations">
           <ClassList
             annotations={activeAnnotations}
@@ -1458,6 +1365,100 @@ function LoadedFrameEditor({
           <p aria-live="polite" className="df-review-copy__status">
             {copyStatus}
           </p>
+        </Panel>
+
+        {/* FE-038: the Box panel sits at the foot of the column, so its class list opens into free space. */}
+        <Panel className="df-review-box" title="Box">
+        <AnnotationPopover
+          annotation={popoverAnnotation}
+          autoAssignedCategoryName={
+            popoverAnnotation !== undefined &&
+            autoAssigned?.annotationId === popoverAnnotation.id
+              ? (categoryById.get(autoAssigned.categoryId) ?? autoAssigned.categoryId)
+              : undefined
+          }
+          busyKey={currentBusyKey}
+          categories={profile.categories}
+          categoryConflict={categoryConflict}
+          categoryError={categoryActionError === null ? null : errorMessage(categoryActionError)}
+          disabled={editorDisabled}
+          draft={selectedId === DRAFT_ANNOTATION_ID}
+          hasUnsavedGeometry={
+            popoverAnnotation !== undefined &&
+            selectedId !== DRAFT_ANNOTATION_ID &&
+            geometryPreview?.annotationId === popoverAnnotation.id &&
+            unsavedGeometry !== null
+          }
+          key={popoverAnnotation?.id ?? "empty"}
+          onCategoryChange={(categoryId) => {
+            if (popoverAnnotation === undefined) {
+              return;
+            }
+            if (selectedId === DRAFT_ANNOTATION_ID && draftBBox !== null) {
+              submit({
+                bbox: draftBBox,
+                categoryId,
+                expectedVersion: frame.version,
+                kind: "create",
+              });
+              return;
+            }
+            submit({
+              annotationId: popoverAnnotation.id,
+              categoryId,
+              expectedVersion: popoverAnnotation.version,
+              kind: "category",
+            });
+          }}
+          onCategoryFilterChange={() => {
+            setCategoryActionError(null);
+            // Keep the rejected normalized name as a local deny-list entry.
+            // AnnotationPopover compares it with the current proposal, so a
+            // genuinely different intent is available immediately while
+            // filtering away and back cannot restart the same `409` loop.
+            setCategoryConflict((current) => (current?.kind === "unidentified" ? current : null));
+          }}
+          onClose={() => {
+            setCategoryActionError(null);
+            setCategoryConflict(null);
+            closeSelectionContext();
+            setDraftBBox(null);
+            setSelectedId(null);
+            setGeometryPreview(null);
+          }}
+          onCreateCategory={(category) => {
+            if (popoverAnnotation === undefined) {
+              return;
+            }
+            if (selectedId === DRAFT_ANNOTATION_ID && draftBBox !== null) {
+              submit({
+                assignment: {
+                  bbox: draftBBox,
+                  expectedVersion: frame.version,
+                  kind: "draft",
+                },
+                category,
+                kind: "create-category",
+              });
+              return;
+            }
+            submit({
+              assignment: {
+                annotationId: popoverAnnotation.id,
+                expectedVersion: popoverAnnotation.version,
+                kind: "existing",
+              },
+              category,
+              kind: "create-category",
+            });
+          }}
+          onDelete={() => {
+            if (popoverAnnotation === undefined) {
+              return;
+            }
+            removeAnnotation(popoverAnnotation.id);
+          }}
+        />
         </Panel>
       </aside>
 

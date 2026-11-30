@@ -21,6 +21,7 @@ import {
   runFixture,
 } from "../../test/fixtures";
 import { renderApp, stubFetch, type StubbedResponse } from "../../test/harness";
+import { classOption } from "../../test/classPicker";
 
 /** FE-022: ← n/N → — the counter opens the frame picker. */
 function frameCounter(): HTMLElement {
@@ -294,7 +295,7 @@ describe("annotation review query states", () => {
     ).toHaveLength(0);
   });
 
-  it("FE-027: edits a box in its own Box panel, above the frame's Annotations", async () => {
+  it("FE-027/FE-038: edits a box in its own Box panel, at the foot of the column", async () => {
     const user = userEvent.setup();
     reviewApi();
     renderApp(["/annotations/run-1"]);
@@ -304,7 +305,7 @@ describe("annotation review query states", () => {
     const panels = within(column)
       .getAllByRole("heading", { level: 2 })
       .map((heading) => heading.textContent);
-    expect(panels).toEqual(["Box", "Annotations", "Repeat Previous"]);
+    expect(panels).toEqual(["Annotations", "Repeat Previous", "Box"]);
 
     const box = within(column).getByRole("region", { name: "Box" });
     const annotations = within(column).getByRole("region", { name: "Annotations" });
@@ -324,7 +325,7 @@ describe("annotation review query states", () => {
     ).toBeNull();
   });
 
-  it("keeps an empty Enter in the autofocused class filter completely inert", async () => {
+  it("keeps an empty Enter in the class filter completely inert", async () => {
     const user = userEvent.setup();
     const fetchSpy = reviewApi();
     renderApp(["/annotations/run-1"]);
@@ -332,6 +333,9 @@ describe("annotation review query states", () => {
     await user.click(await screen.findByRole("button", { name: "Class 7, 1 annotations" }));
     const popover = screen.getByRole("dialog", { name: "Edit annotation 7" });
     const filter = within(popover).getByRole("combobox", { name: "Class" });
+    // FE-038: selecting a box leaves the picker closed; the operator opens it.
+    expect(filter).not.toHaveFocus();
+    await user.click(filter);
     expect(filter).toHaveFocus();
     expect(within(popover).getByRole("button", { name: "Collapse list Profile classes" })).toHaveAttribute(
       "aria-expanded",
@@ -346,7 +350,7 @@ describe("annotation review query states", () => {
     );
     expect(writes).toHaveLength(0);
     expect(within(popover).queryByRole("button", { name: /Create and assign class/ })).not.toBeInTheDocument();
-    expect(within(popover).getByRole("option", { name: "7" })).toHaveAttribute(
+    expect((await classOption(user, popover, "7"))).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -484,15 +488,15 @@ describe("annotation review query states", () => {
     const copyPanel = screen.getByRole("region", { name: "Repeat Previous" });
     const overlayRoot = overlay.closest(".df-region-overlay");
     expect(overlayRoot).not.toBeNull();
-    // FE-027: the class field and its actions live in their own Box panel,
-    // directly above Annotations.
+    // FE-027: the class field and its actions live in their own Box panel;
+    // FE-038: it is the last panel of the column, below Repeat Previous.
     expect(boxPanel).toContainElement(dialog);
     expect(inspector).not.toContainElement(dialog);
-    expect(boxPanel.parentElement).toBe(sideColumn);
-    expect(boxPanel.nextElementSibling).toBe(inspector);
     expect(inspector.parentElement).toBe(sideColumn);
     expect(inspector.nextElementSibling).toBe(copyPanel);
     expect(copyPanel.parentElement).toBe(sideColumn);
+    expect(copyPanel.nextElementSibling).toBe(boxPanel);
+    expect(boxPanel.parentElement).toBe(sideColumn);
     expect(sideColumn.nextElementSibling).toBe(preview);
     expect(overlayRoot).not.toContainElement(dialog);
 
@@ -566,7 +570,7 @@ describe("annotation review query states", () => {
 
     // One click on the class the operator actually wants. No confirmation step:
     // there is no considered choice here to protect, only one the editor made.
-    await user.click(within(popover).getByRole("option", { name: "Timer" }));
+    await user.click((await classOption(user, popover, "Timer")));
 
     await waitFor(() => {
       const patches = fetchSpy.mock.calls.filter(([, init]) => init?.method === "PATCH");
@@ -879,7 +883,7 @@ describe("annotation review query states", () => {
 
     await user.click(await screen.findByRole("button", { name: "Class 7, 1 annotations" }));
     let popover = screen.getByRole("dialog", { name: "Edit annotation 7" });
-    await user.click(within(popover).getByRole("option", { name: "health" }));
+    await user.click((await classOption(user, popover, "health")));
     await user.click(
       within(popover).getByRole("button", {
         name: "Change class: assign another class to this box",
@@ -955,7 +959,7 @@ describe("annotation review query states", () => {
 
     await user.click(await screen.findByRole("button", { name: "Class 7, 1 annotations" }));
     let popover = screen.getByRole("dialog", { name: "Edit annotation 7" });
-    await user.click(within(popover).getByRole("option", { name: "health" }));
+    await user.click((await classOption(user, popover, "health")));
     await user.click(
       within(popover).getByRole("button", {
         name: "Change class: assign another class to this box",
@@ -1333,7 +1337,7 @@ describe("annotation review query states", () => {
     });
     // The blocking class is a duplicate under the backend's casefold only, so
     // it is unreachable under the typed query and has to be listed again.
-    const blocking = within(popover).getByRole("option", { name: "ſ" });
+    const blocking = (await classOption(user, popover, "ſ"));
     expect(blocking).toHaveAttribute("aria-selected", "false");
     for (const option of within(popover).getAllByRole("option")) {
       expect(option).toHaveAttribute("aria-selected", "false");
@@ -2064,7 +2068,7 @@ describe("annotation review query states", () => {
       expect(filter).toHaveValue("");
     });
 
-    await user.click(within(popover).getByRole("option", { name: "health" }));
+    await user.click((await classOption(user, popover, "health")));
     await user.click(within(popover).getByRole("button", { name: "Change class: assign another class to this box" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -2122,7 +2126,7 @@ describe("annotation review query states", () => {
       within(popover).getByRole("button", { name: "Create and assign class “Score”" }),
     );
 
-    const recovered = await within(popover).findByRole("option", { name: "Score" });
+    const recovered = await (await classOption(user, popover, "Score"));
     expect(filter).toHaveValue("Score");
     expect(recovered).toHaveAttribute("aria-selected", "true");
 
@@ -2391,8 +2395,8 @@ describe("annotation review query states", () => {
     const overlay = await screen.findByRole("listbox", { name: "Annotation boxes on the frame" });
     await user.click(screen.getByRole("button", { name: "Class 7, 1 annotations" }));
     const dialog = screen.getByRole("dialog", { name: "Edit annotation 7" });
-    const classOption = within(dialog).getByRole("option", { name: "7" });
-    classOption.focus();
+    const classRow = await classOption(user, dialog, "7");
+    classRow.focus();
     await user.keyboard("{ArrowDown}");
     expect(within(overlay).getByRole("option")).toHaveAttribute(
       "aria-label",
@@ -2527,7 +2531,7 @@ describe("annotation review query states", () => {
     const field = screen.getByRole("combobox", { name: "Class" });
     await user.clear(field);
     await user.type(field, "health");
-    await user.click(screen.getByRole("option", { name: "health" }));
+    await user.click((await classOption(user, document.body, "health")));
     await user.click(screen.getByRole("button", { name: "Save class" }));
 
     await waitFor(() => {
@@ -2685,7 +2689,7 @@ describe("annotation review query states", () => {
     await user.click(firstClassButton);
     const firstDialog = screen.getByRole("dialog", { name: "Edit annotation 7" });
     await user.type(within(firstDialog).getByLabelText("Class"), "sco");
-    await user.click(within(firstDialog).getByRole("option", { name: "Score" }));
+    await user.click((await classOption(user, firstDialog, "Score")));
     firstClassButton.focus();
     await user.keyboard("{ArrowRight}");
     expect(within(overlay).getAllByRole("option")[0]).toHaveAttribute(
@@ -2699,11 +2703,11 @@ describe("annotation review query states", () => {
 
     const secondDialog = screen.getByRole("dialog", { name: "Edit annotation health" });
     expect(within(secondDialog).getByRole("combobox", { name: "Class" })).toHaveValue("health");
-    expect(within(secondDialog).getByRole("option", { name: "health" })).toHaveAttribute(
+    expect((await classOption(user, secondDialog, "health"))).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    expect(within(secondDialog).getByRole("option", { name: "Score" })).toHaveAttribute(
+    expect((await classOption(user, secondDialog, "Score"))).toHaveAttribute(
       "aria-selected",
       "false",
     );
@@ -3319,7 +3323,7 @@ describe("review filters and mutations", () => {
     const classField = screen.getByLabelText("Class");
     await user.clear(classField);
     await user.type(classField, "health");
-    await user.click(screen.getByRole("option", { name: "health" }));
+    await user.click((await classOption(user, document.body, "health")));
     await user.click(screen.getByRole("button", { name: "Change class: assign another class to this box" }));
 
     const alert = await screen.findByRole("alert");
@@ -3428,7 +3432,7 @@ describe("review filters and mutations", () => {
     const classField = screen.getByLabelText("Class");
     await user.clear(classField);
     await user.type(classField, "health");
-    await user.click(screen.getByRole("option", { name: "health" }));
+    await user.click((await classOption(user, document.body, "health")));
     const saveButton = screen.getByRole("button", { name: "Change class: assign another class to this box" });
     await user.click(saveButton);
 
@@ -3510,7 +3514,7 @@ describe("keyboard-complete annotation list", () => {
       expect(requests.filter((request) => request.method === "POST")).toHaveLength(1);
     });
     await user.click(screen.getByRole("combobox", { name: "Class" }));
-    await user.click(screen.getByRole("option", { name: "7" }));
+    await user.click((await classOption(user, document.body, "7")));
     const createButton = screen.getByRole("button", { name: "Save class" });
     createButton.focus();
     await user.keyboard("{Enter}");

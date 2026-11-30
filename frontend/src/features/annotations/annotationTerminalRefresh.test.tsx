@@ -12,6 +12,7 @@ import {
   runFixture,
 } from "../../test/fixtures";
 import { renderApp, stubFetch } from "../../test/harness";
+import { openClassGroups } from "../../test/classPicker";
 
 /** FE-022: ← n/N → — the counter opens the frame picker. */
 function frameCounter(): HTMLElement {
@@ -198,8 +199,9 @@ describe("terminal annotation refresh", () => {
       await queryClient.refetchQueries({ exact: true, queryKey: queryKeys.run("run-1") });
     });
 
+    const editor = await screen.findByRole("dialog", { name: "Edit annotation health" });
+    await openClassGroups(user, editor);
     await waitFor(() => {
-      const editor = screen.getByRole("dialog", { name: "Edit annotation health" });
       expect(within(editor).getByRole("option", { name: "health" })).toHaveAttribute(
         "aria-selected",
         "true",
@@ -357,8 +359,9 @@ describe("terminal annotation refresh", () => {
       await queryClient.refetchQueries({ exact: true, queryKey: queryKeys.run("run-1") });
     });
 
+    const editor = await screen.findByRole("dialog", { name: "Edit annotation health" });
+    await openClassGroups(user, editor);
     await waitFor(() => {
-      const editor = screen.getByRole("dialog", { name: "Edit annotation health" });
       expect(within(editor).getByRole("option", { name: "health" })).toHaveAttribute(
         "aria-selected",
         "true",

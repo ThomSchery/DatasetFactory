@@ -112,6 +112,8 @@ export function AnnotationPopover({
   const [categoryQuery, setCategoryQuery] = useState("");
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const classGroups = useMemo(() => copyOptionGroups(categories), [categories]);
+  // FE-038: the class groups start folded (a search still opens the matches).
+  const foldedClassGroupIds = useMemo(() => classGroups.map((group) => group.id), [classGroups]);
   const proposedCategory = categoryInputFromName(categoryQuery);
   const repeatsUnidentifiedConflict =
     proposedCategory !== null &&
@@ -359,7 +361,14 @@ export function AnnotationPopover({
         </p>
       ) : (
       <GroupedOptionList
-        autoFocus
+        /*
+         * FE-038: selecting an existing box leaves the class field closed and
+         * unfocused - focus would open the list and draw the focus ring around
+         * it. Only a box that was just drawn takes the cursor, because the
+         * operator has to name its class right away.
+         */
+        autoFocus={draft || justDrawn}
+        initiallyCollapsedGroupIds={foldedClassGroupIds}
         disabled={disabled}
         emptyMessage={
           draft

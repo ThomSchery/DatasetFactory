@@ -111,3 +111,40 @@ Upload/Profile/Run switch 597 -> 589; with it every page has content
 1361 before and after. Also OK at 1400x900, 1859x881, 1200x700, 800x600.
 A page that does not scroll shows an empty dark strip where the bar would be.
 The e2e fe023-shell spec about the bar reaching the window edge is stale.
+
+## Review: class picker closed, groups folded (2026-11-30)
+
+User: selecting a box in Review drew odd yellow half-frames around the Box
+class field and opened its list; the list must stay closed after a selection
+and its inner groups folded.
+- Cause: `AnnotationPopover` gave the picker `autoFocus`; focus opens the list
+  and `:focus-within` drew the 2 px focus ring 2 px outside the field, which
+  the panel clips on both sides - only the lines above and below remained.
+- Selecting an existing box: picker closed, not focused, no ring. A box that
+  was just drawn still takes the cursor (the class must be named at once).
+- Groups (Custom, Numbers, Letters, Symbols) always start folded; a search
+  still opens the matching groups.
+- The ring inside the Box panel is drawn inside the field border (offset -2px)
+  so it is never clipped.
+- Known effect: after a "class already exists, winner unknown" conflict the
+  filter is cleared and the groups are folded, so the blocking class has to
+  be unfolded by hand.
+- Tests: `src/test/classPicker.ts` (`openClassGroups`, `classOption`) opens the
+  field and unfolds the groups like a person; 3 popover tests rewritten for
+  the new behaviour (closed on selection, focused and folded for a drawn box,
+  a search shows matches in folded groups). Build PASS, full suite passes.
+
+## Box panel at the foot of the Review column (2026-11-30)
+
+User: move the Box panel down. Column order is now Annotations, Repeat
+Previous, Box (JSX move in FrameEditor.tsx, no CSS change). The class list
+opens downward inside the panel, so below ~900 px of window height the page
+scrolls to reach Delete / Change class (the gutter is stable, no layout jump).
+
+## Box panel at the foot of the Review column (2026-11-30)
+
+User: move the Box panel down. Column order is now Annotations, Repeat
+Previous, Box (JSX move in FrameEditor.tsx, no CSS change). The class list
+opens downward inside the panel, so below ~900 px of window height the page
+scrolls to reach Delete / Change class (the gutter is stable, no layout jump).
+Two FE-027 tests that asserted "Box above Annotations" now assert the new order.

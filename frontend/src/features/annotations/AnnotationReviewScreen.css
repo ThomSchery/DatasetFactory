@@ -325,6 +325,13 @@ p.df-review-classes {
   min-height: var(--list-row-height);
 }
 
+/* FE-038: the panel clips its sides (overflow), so the focus ring drawn 2 px
+   outside the field showed only as two yellow lines above and below. Drawn
+   inside the border it is the whole frame. */
+.df-annotation-popover .df-grouped-options__control:focus-within {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
 .df-annotation-popover__header,
 .df-annotation-popover__badges,
 .df-annotation-popover__actions {

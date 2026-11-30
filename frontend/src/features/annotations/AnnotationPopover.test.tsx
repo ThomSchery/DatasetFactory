@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Annotation, Category, CategoryInput } from "../../api";
 import { AnnotationPopover, type CategoryConflictRecovery } from "./AnnotationPopover";
+import { classOption, openClassGroups } from "../../test/classPicker";
 
 const annotation: Annotation = {
   category_id: "digit-7",
@@ -79,16 +80,36 @@ function renderPopover(overrides: PopoverOverrides = {}) {
 }
 
 describe("AnnotationPopover", () => {
-  it("opens the class field expanded with the cursor already in its filter", () => {
+  it("leaves the class field closed and unfocused when an existing box is selected", () => {
     renderPopover();
 
     const field = screen.getByRole("combobox", { name: "Class" });
+    expect(field).not.toHaveFocus();
+    expect(field).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("opens the class field with the cursor in it for a freshly drawn box, groups folded", () => {
+    renderPopover({ annotation: { ...annotation, category_id: "" }, draft: true });
+
+    const field = screen.getByRole("combobox", { name: "Class" });
     expect(field).toHaveFocus();
-    expect(screen.getByRole("button", { name: "Collapse list Profile classes" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(screen.getByRole("listbox", { name: "Profile classes" })).toBeVisible();
+    expect(field).toHaveAttribute("aria-expanded", "true");
+    for (const group of screen.getAllByRole("button", { name: /^Expand group / })) {
+      expect(group).toHaveAttribute("aria-expanded", "false");
+    }
+  });
+
+  it("opens with every class group folded, and a search still shows the matches", async () => {
+    const user = userEvent.setup();
+    renderPopover();
+    const field = screen.getByRole("combobox", { name: "Class" });
+
+    await user.click(field);
+    expect(screen.getAllByRole("button", { name: /^Expand group / }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("option", { name: "Health" })).toBeNull();
+
+    await user.type(field, "hea");
+    expect(screen.getByRole("option", { name: "Health" })).toBeVisible();
   });
 
   it("filters profile classes and saves the active result with Enter", async () => {
@@ -121,10 +142,11 @@ describe("AnnotationPopover", () => {
   });
 
   it("stays open while the pointer works inside it", async () => {
+    const user = userEvent.setup();
     const { onClose } = renderPopover();
 
     fireEvent.pointerDown(screen.getByRole("combobox", { name: "Class" }));
-    fireEvent.pointerDown(screen.getByRole("option", { name: "Health" }));
+    fireEvent.pointerDown(await classOption(user, document.body, "Health"));
 
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -220,7 +242,7 @@ describe("AnnotationPopover", () => {
     });
 
     expect(field).toHaveValue("Health");
-    expect(screen.getByRole("option", { name: "Health" })).toHaveAttribute(
+    expect((await classOption(user, document.body, "Health"))).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -241,15 +263,16 @@ describe("AnnotationPopover", () => {
 
     // Filter relaxed, so the class blocking the name is reachable at all.
     expect(field).toHaveValue("");
+    await openClassGroups(user);
     for (const option of screen.getAllByRole("option")) {
       expect(option).toHaveAttribute("aria-selected", "false");
     }
-    expect(screen.getByRole("option", { name: "Health" })).toBeVisible();
-    expect(screen.getByRole("option", { name: "7" })).toBeVisible();
+    expect((await classOption(user, document.body, "Health"))).toBeVisible();
+    expect((await classOption(user, document.body, "7"))).toBeVisible();
     expect(screen.getByRole("button", { name: "Change class: assign another class to this box" })).toBeDisabled();
     expect(onCategoryChange).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("option", { name: "Health" }));
+    await user.click((await classOption(user, document.body, "Health")));
     await user.click(screen.getByRole("button", { name: "Change class: assign another class to this box" }));
     expect(onCategoryChange).toHaveBeenCalledWith("health");
   });
@@ -344,6 +367,7 @@ describe("AnnotationPopover", () => {
     });
 
     expect(screen.getByRole("button", { name: "Save class" })).toBeDisabled();
+    await openClassGroups(user);
     for (const option of screen.getAllByRole("option")) {
       expect(option).toHaveAttribute("aria-selected", "false");
     }
@@ -353,7 +377,7 @@ describe("AnnotationPopover", () => {
     expect(screen.getByRole("button", { name: "Save class" })).toBeDisabled();
     expect(onCategoryChange).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("option", { name: "Health" }));
+    await user.click((await classOption(user, document.body, "Health")));
     expect(screen.getByRole("button", { name: "Save class" })).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "Save class" }));
     expect(onCategoryChange).toHaveBeenCalledWith("health");
