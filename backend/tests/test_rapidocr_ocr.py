@@ -27,6 +27,7 @@ from backend.app.access.ocr.rapidocr import (
 from backend.app.access.store.workspace import Workspace
 from backend.app.composition import build_composition
 from backend.app.config import Settings
+from backend.app.engines.definition import BBox
 from backend.app.main import create_app
 from backend.tests.conftest import AvailableResourceProbe
 
@@ -556,3 +557,56 @@ def test_the_real_loader_needs_no_network_and_reads_from_the_pinned_files() -> N
     reader = load_rapidocr_reader(identity.detection_model, identity.recognition_model)
 
     assert callable(reader)
+
+
+def test_refines_single_digit_and_mixed_size_neighbours_on_source_pixels(tmp_path: Path) -> None:
+    # RapidOCR returns tall cells for both "9" and the smaller "/1" on its baseline.
+    reader = FakeReader(
+        [
+            [
+                ("9", 0.98, _box(40, 40, 118, 136)),
+                ("/", 0.96, _box(118, 40, 145, 136)),
+                ("1", 0.99, _box(145, 40, 181, 136)),
+            ]
+        ]
+    )
+    engine, workspace, _ = _engine(tmp_path, reader)
+    path = _crop(workspace, 50, 32)
+    with Image.open(workspace.resolve_relpath(path)) as source:
+        image = source.copy()
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((7, 4, 19, 16), outline="white", width=2)
+    draw.line((19, 15, 19, 26), fill="white", width=2)
+    draw.line((26, 26, 32, 13), fill="white")
+    draw.rectangle((36, 15, 39, 26), fill="white")
+    image.save(workspace.resolve_relpath(path))
+
+    result = engine.detect_characters(path, ["9", "/", "1"])
+    assert [(r.char, r.bbox_local) for r in result] == [
+        ("9", BBox(7, 4, 14, 23)),
+        ("/", BBox(26, 13, 7, 14)),
+        ("1", BBox(36, 15, 4, 12)),
+    ]
+
+
+def test_ambiguous_digits_and_disconnected_punctuation_keep_the_cell(tmp_path: Path) -> None:
+    reader = FakeReader(
+        [
+            [
+                ("8", 1, _box(40, 40, 112, 100)),
+                (":", 1, _box(118, 40, 139, 100)),
+            ]
+        ]
+    )
+    engine, workspace, _ = _engine(tmp_path, reader)
+    path = _crop(workspace, 36, 20)
+    image = Image.new("RGB", (36, 20), "black")
+    draw = ImageDraw.Draw(image)
+    for x in (3, 15):
+        draw.rectangle((x, 3, x + 5, 17), outline="white")
+    draw.rectangle((28, 5, 30, 7), fill="white")
+    draw.rectangle((28, 13, 30, 15), fill="white")
+    image.save(workspace.resolve_relpath(path))
+
+    result = engine.detect_characters(path, ["8", ":"])
+    assert [r.bbox_local for r in result] == [BBox(0, 0, 24, 20), BBox(26, 0, 7, 20)]

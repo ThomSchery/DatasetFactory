@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 
 from PIL import Image, UnidentifiedImageError
 
+from backend.app.access.ocr.glyph_boxes import fit_hud_glyphs
 from backend.app.access.ocr.protocol import OcrProcessError
 from backend.app.access.store.workspace import Workspace, WorkspaceError
 from backend.app.engines.definition import OCR_TEXT_LAYOUTS, BBox
@@ -252,7 +253,10 @@ class RapidOcrEngine:
         reader = self._load_reader()
         prepared = self._prepare(image)
         lines = self._read(reader, prepared)
-        return self._candidates(lines, image.width, image.height, frozenset(allowed), provenance)
+        candidates = self._candidates(
+            lines, image.width, image.height, frozenset(allowed), provenance
+        )
+        return fit_hud_glyphs(image, candidates)
 
     def cancel_current(self) -> None:
         """Ask the read in flight to be discarded; the library cannot be interrupted."""
@@ -284,7 +288,7 @@ class RapidOcrEngine:
     def _config_hash(whitelist: str, verified: VerifiedRapidOcr) -> str:
         payload = (
             f"engine=rapidocr;models={verified.models_sha256};upscale={UPSCALE};"
-            f"padding={PADDING};classifier=off;single_char_boxes=on;whitelist={whitelist}"
+            f"padding={PADDING};classifier=off;single_char_boxes=on;glyph_fit=bright-v1;whitelist={whitelist}"
         )
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 

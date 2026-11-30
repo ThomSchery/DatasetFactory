@@ -5,7 +5,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { dashboardFixture, errorEnvelope, profileFixture, profileSummaryFixture } from "../../test/fixtures";
 import { renderApp, stubFetch, type StubbedResponse } from "../../test/harness";
 import type { GameProfile } from "../../api";
-import type { OcrEngineStatus } from "../../api/types";
 import {
   createRequestFrom,
   draftFromProfile,
@@ -107,22 +106,16 @@ interface StubOptions {
   holdCreate?: Promise<void>;
   holdPreview?: Promise<void>;
   profiles?: GameProfile[];
-  /** The OCR engines the status lists; the default fixture has Tesseract (reads the layout) and RapidOCR. */
-  ocrEngines?: OcrEngineStatus[];
 }
 
-function stubProfiles({ create, holdCreate, holdDetail, holdPreview, holdSave, ocrEngines, preview, profiles, save }: StubOptions = {}) {
+function stubProfiles({ create, holdCreate, holdDetail, holdPreview, holdSave, preview, profiles, save }: StubOptions = {}) {
   const known = profiles ?? [alpha(), beta()];
   const spy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
     const answer = async (): Promise<StubbedResponse> => {
       if (url.endsWith("/api/v1/dashboard")) {
-        const dashboard = dashboardFixture();
-        if (ocrEngines !== undefined) {
-          dashboard.system.ocr_engines = ocrEngines;
-        }
-        return { status: 200, body: dashboard };
+        return { status: 200, body: dashboardFixture() };
       }
       if (url.includes("/profiles/reference-preview") && method === "POST") {
         await holdPreview;
@@ -230,13 +223,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function openProfileOcrSettings(user = userEvent.setup()) {
-  expect(screen.queryByRole("region", { name: "OCR settings" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "More" }));
-  await user.click(screen.getByRole("button", { name: "Profile OCR settings" }));
-  return screen.findByRole("region", { name: "OCR settings" });
-}
-
 describe("the profile workspace", { timeout: TEST_TIMEOUT_MS }, () => {
   it("gives each test room for several slow waits, not just one (FE-023 P3-a)", ({ task }) => {
     // A test that spends one full `asyncUtilTimeout` on a slow first render
@@ -255,24 +241,6 @@ describe("the profile workspace", { timeout: TEST_TIMEOUT_MS }, () => {
     expect(createRequestFrom(edited, "Kopia").regions[0]).not.toHaveProperty("id");
     const empty = { ...baseline, regions: baseline.regions.map((region) => ({ ...region, allowed_chars: "" })) };
     expect(isDirty(empty, baseline)).toBe(true);
-  });
-
-  it("sends a complete explicit OCR pair after editing an inherited region", async () => {
-    const user = userEvent.setup();
-    const profile = alpha();
-    profile.regions[0].allowed_chars = null;
-    profile.regions[0].text_layout = null;
-    const spy = stubProfiles({ profiles: [profile] });
-    renderApp(["/profiles"]);
-    await user.click(await screen.findByRole("checkbox", { name: /^Pasek zdrowia \(/ }));
-    await openProfileOcrSettings(user);
-    await user.click(screen.getByRole("combobox", { name: "Choose text layout" }));
-    await user.click(screen.getByRole("option", { name: /^A block of several lines/ }));
-    // FE-030: the closed field shows the short name, which fits the column.
-    expect(screen.getByRole("combobox", { name: "Choose text layout" })).toHaveValue("Block of lines");
-    await user.click(screen.getByRole("button", { name: "Done" }));
-    await user.click(screen.getByRole("button", { name: "Save profile" }));
-    await waitFor(() => expect(savedBody(spy)).toMatchObject({ regions: [{ allowed_chars: "7", text_layout: "block" }] }));
   });
 
   it("blocks both saves while an unaccepted sketch exists", async () => {
@@ -314,14 +282,9 @@ describe("the profile workspace", { timeout: TEST_TIMEOUT_MS }, () => {
     await expectOpenProfile("Alpha");
     const annotations = screen.getByRole("region", { name: "Annotations" });
     expect(within(annotations).getByText("Pasek zdrowia")).toBeInTheDocument();
-    // FE-029: with nothing selected, OCR settings summarises every region.
-    const ocr = await openProfileOcrSettings();
-    expect(
-      within(ocr).getByRole("button", {
-        name: "Pasek zdrowia: 1 of 1 characters, One line. Select the region",
-      }),
-    ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("button", { name: "OCR engine" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Profile OCR settings" })).toBeNull();
     expect(await screen.findByAltText(/Reference screenshot of profile Alpha/)).toBeInTheDocument();
   });
 
@@ -419,118 +382,14 @@ describe("the profile workspace", { timeout: TEST_TIMEOUT_MS }, () => {
     expect(screen.queryByText("Character class names")).toBeNull();
   });
 
-  it("FE-029: shows and edits what OCR reads in the selected region", async () => {
-    const user = userEvent.setup();
-    const profile = alpha();
-    profile.categories = [
-      { id: "category-7", name: "7", kind: "character" },
-      { id: "category-8", name: "8", kind: "character" },
-      { id: "category-a", name: "A", kind: "character" },
-      { id: "category-hud", name: "health", kind: "game" },
-    ];
-    profile.regions[0].allowed_chars = "78";
-    const spy = stubProfiles({ profiles: [profile] });
-    renderApp(["/profiles"]);
-
-    const ocr = await openProfileOcrSettings(user);
-    await user.click(
-      await within(ocr).findByRole("button", {
-        name: "Pasek zdrowia: 2 of 3 characters, One line. Select the region",
-      }),
-    );
-    // A summary row selects the region, and the panel now edits it.
-    expect(within(ocr).getByText("Text layout")).toBeInTheDocument();
-    const characters = within(ocr).getByRole("group", {
-      name: "Characters OCR reads in region Pasek zdrowia",
-    });
-    // The alphabet is grouped, not one long list: Letters is its own group.
-    await user.click(within(characters).getByRole("button", { name: /Expand group Letters/ }));
-    await user.click(within(characters).getByRole("checkbox", { name: "A" }));
-    await user.click(screen.getByRole("button", { name: "Done" }));
-    expect(screen.getByRole("checkbox", { name: /^Pasek zdrowia \(/ })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-    await user.click(screen.getByRole("button", { name: "Save profile" }));
-    await waitFor(() =>
-      expect(savedBody(spy)).toMatchObject({ regions: [{ allowed_chars: "78A" }] }),
-    );
-  });
-
-  // TK-018: a run chooses its engine, so the profile always offers the layout and names who uses it.
-  it("TK-018: always offers the text layout and names the engines that read it", async () => {
-    const user = userEvent.setup();
-    stubProfiles();
-    renderApp(["/profiles"]);
-    await user.click(await screen.findByRole("checkbox", { name: /^Pasek zdrowia \(/ }));
-    const ocr = await openProfileOcrSettings(user);
-
-    expect(within(ocr).getByRole("combobox", { name: "Choose text layout" })).toBeInTheDocument();
-    // Only engines whose own probe says they read the layout are named; the names are not in the code.
-    expect(await within(ocr).findByText("Used by: Tesseract.")).toBeInTheDocument();
-    expect(within(ocr).queryByText(/RapidOCR/)).toBeNull();
-  });
-
-  it("TK-018: names every engine that reads the layout and none when the status says so", async () => {
-    const user = userEvent.setup();
-    stubProfiles({ ocrEngines: [] });
-    renderApp(["/profiles"]);
-    await user.click(await screen.findByRole("checkbox", { name: /^Pasek zdrowia \(/ }));
-    const ocr = await openProfileOcrSettings(user);
-
-    expect(within(ocr).getByRole("combobox", { name: "Choose text layout" })).toBeInTheDocument();
-    expect(within(ocr).queryByText(/^Used by:/)).toBeNull();
-  });
-
-  it("FE-029: an inherited region gets an explicit pair when a character changes", async () => {
-    const user = userEvent.setup();
-    const profile = alpha();
-    profile.categories = [
-      { id: "category-7", name: "7", kind: "character" },
-      { id: "category-8", name: "8", kind: "character" },
-      { id: "category-hud", name: "health", kind: "game" },
-    ];
-    profile.regions[0].allowed_chars = null;
-    profile.regions[0].text_layout = null;
-    const spy = stubProfiles({ profiles: [profile] });
-    renderApp(["/profiles"]);
-
-    const ocr = await openProfileOcrSettings(user);
-    // The summary says an inheriting region reads everything, layout inherited.
-    expect(
-      await within(ocr).findByRole("button", {
-        name: "Pasek zdrowia: all 2 characters, Block of lines. Select the region",
-      }),
-    ).toBeInTheDocument();
-    await user.click(within(ocr).getByRole("button", { name: /Select the region/ }));
-    expect(within(ocr).getByText(/inherits the OCR settings/)).toBeInTheDocument();
-    const characters = within(ocr).getByRole("group", {
-      name: "Characters OCR reads in region Pasek zdrowia",
-    });
-    await user.click(within(characters).getByRole("button", { name: /Expand group Numbers/ }));
-    await user.click(within(characters).getByRole("checkbox", { name: "8" }));
-    await user.click(screen.getByRole("button", { name: "Done" }));
-    await user.click(screen.getByRole("button", { name: "Save profile" }));
-    // A region never half-configures: the layout becomes explicit with it.
-    await waitFor(() =>
-      expect(savedBody(spy)).toMatchObject({
-        regions: [{ allowed_chars: "7", text_layout: "auto" }],
-      }),
-    );
-  });
-
-  it("FE-029: counts only the profile's own characters, once each, in both panels", async () => {
+  it("FE-029: counts only the profile's own characters, once each, in the annotations list", async () => {
     const profile = alpha();
     // "7" twice and "9" / "X", which the profile does not define.
     profile.regions[0].allowed_chars = "779X";
     stubProfiles({ profiles: [profile] });
     renderApp(["/profiles"]);
 
-    const ocr = await openProfileOcrSettings();
-    expect(
-      await within(ocr).findByRole("button", { name: /^Pasek zdrowia: 1 of 1 characters/ }),
-    ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await expectOpenProfile("Alpha");
     expect(within(screen.getByRole("region", { name: "Annotations" })).getByText("(1)")).toBeInTheDocument();
   });
 
@@ -549,8 +408,6 @@ describe("the profile workspace", { timeout: TEST_TIMEOUT_MS }, () => {
     });
 
     expect(within(screen.getByRole("region", { name: "Annotations" })).queryByText("Pasek zdrowia")).toBeNull();
-    expect(within(await openProfileOcrSettings(user)).getByText(/No regions yet/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Done" }));
     await user.click(screen.getByRole("button", { name: "Save profile" }));
     // The draft keeps sending the stored class; the backend deletes it unless a
     // box in Review uses it (FE-030), so there is never a category_in_use here.
@@ -826,14 +683,14 @@ describe("the profile workspace", { timeout: TEST_TIMEOUT_MS }, () => {
     ).toBe(false);
   });
 
-  it("starts a blank draft whose OCR settings wait for a first region", async () => {
+  it("starts a blank draft without an OCR settings menu action", async () => {
     stubProfiles();
     renderApp(["/profiles/new"]);
 
     expect(await screen.findByRole("button", { name: "Add screenshot (JPG/PNG)" })).toBeInTheDocument();
-    const ocr = await openProfileOcrSettings();
-    expect(within(ocr).getByText(/No regions yet/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("button", { name: "OCR engine" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Profile OCR settings" })).toBeNull();
     expect(screen.getByRole("button", { name: "Save profile" })).toBeDisabled();
   });
 

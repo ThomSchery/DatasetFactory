@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useMatches } from "react-router";
 
 import { AppMenu } from "../components/common/AppMenu";
@@ -17,11 +17,6 @@ import {
 import "./AppShell.css";
 
 const MAIN_CONTENT_ID = "df-main";
-
-export interface ProfileSettingsMenu {
-  profileSettingsOpen: boolean;
-  closeProfileSettings: () => void;
-}
 
 interface RouteHandle {
   heading?: string;
@@ -66,10 +61,6 @@ export function AppShell() {
   const location = useLocation();
   const [stripOpen, setStripOpen] = useState(true);
   const [ocrOpen, setOcrOpen] = useState(false);
-  const [profileSettingsOpen, setProfileSettingsOpen] = useState(false);
-  const profileRoute = location.pathname.replace(/\/$/, "");
-  const isProfile = profileRoute === "/profiles" || profileRoute === "/profiles/new";
-  useEffect(() => setProfileSettingsOpen(false), [location.key]);
   useLayoutEffect(() => {
     document.documentElement.style.setProperty("--scrollbar-width", `${String(measureScrollbarWidth())}px`);
   }, []);
@@ -99,36 +90,19 @@ export function AppShell() {
         <nav aria-label="More destinations" className="df-shell__more">
           <AppMenu
             actions={(close) => (
-              <>
-                <li>
-                  <Button
-                    className="df-shell__menu-action"
-                    onClick={() => {
-                      close();
-                      setOcrOpen(true);
-                    }}
-                    variant="muted"
-                  >
-                    <Icon name="info" />
-                    OCR engine
-                  </Button>
-                </li>
-                {isProfile ? (
-                  <li>
-                    <Button
-                      className="df-shell__menu-action"
-                      onClick={() => {
-                        close();
-                        setProfileSettingsOpen(true);
-                      }}
-                      variant="muted"
-                    >
-                      <Icon name="setting" />
-                      Profile OCR settings
-                    </Button>
-                  </li>
-                ) : null}
-              </>
+              <li>
+                <Button
+                  className="df-shell__menu-action"
+                  onClick={() => {
+                    close();
+                    setOcrOpen(true);
+                  }}
+                  variant="muted"
+                >
+                  <Icon name="info" />
+                  OCR engine
+                </Button>
+              </li>
             )}
             destinations={MENU_DESTINATIONS}
             label="More"
@@ -169,7 +143,7 @@ export function AppShell() {
             </ul>
           </nav>
         ) : null}
-        <Outlet context={{ profileSettingsOpen, closeProfileSettings: () => setProfileSettingsOpen(false) } satisfies ProfileSettingsMenu} />
+        <Outlet />
         </div>
       </main>
 

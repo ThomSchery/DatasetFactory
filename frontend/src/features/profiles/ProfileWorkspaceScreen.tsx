@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useBlocker, useNavigate, useOutletContext, useSearchParams } from "react-router";
+import { useBlocker, useNavigate, useSearchParams } from "react-router";
 
 import {
   createProfile,
@@ -16,7 +16,6 @@ import {
   saveProfileDefinition,
 } from "../../api";
 import type { GameProfile } from "../../api";
-import type { ProfileSettingsMenu } from "../../app/AppShell";
 import { runSetupPath } from "../../app/navigation";
 import { Button } from "../../components/common/Button";
 import { Dialog } from "../../components/common/Dialog";
@@ -25,10 +24,8 @@ import { Icon } from "../../components/common/Icon";
 import { RegionOverlay, type OverlayShape, type SourceRect, type SourceSize } from "../../components/common/RegionOverlay";
 import { TextField } from "../../components/common/TextField";
 import { FatalError, InlineError, Loading } from "../../components/common/UiStates";
-import { useDashboard } from "../dashboard/dashboardQuery";
 import { useLocalFilePicker } from "../files";
 import { AnnotationsPanel } from "./AnnotationsPanel";
-import { OcrSettingsPanel } from "./OcrSettingsPanel";
 import { ProfileSearchField } from "./ProfileSearchField";
 import {
   createRequestFrom,
@@ -39,10 +36,8 @@ import {
   nextRegionName,
   saveRequestFrom,
   withAcceptedSketch,
-  characterAlphabetOf,
   type ProfileDraft,
 } from "./profileDraft";
-import { DEFAULT_REGION_TEXT_LAYOUT } from "./schemas";
 import "./ProfileWorkspaceScreen.css";
 
 /*
@@ -73,16 +68,8 @@ export interface ProfileWorkspaceScreenProps {
 
 export function ProfileWorkspaceScreen({ initialCreate = false }: ProfileWorkspaceScreenProps) {
   const queryClient = useQueryClient();
-  const { profileSettingsOpen, closeProfileSettings } = useOutletContext<ProfileSettingsMenu>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  // A run chooses its OCR engine, so the profile cannot know which one will read it. The status
-  // the app already polls names the engines that use the text layout (TK-018).
-  const dashboard = useDashboard();
-  const textLayoutUsedBy = (dashboard.data?.system.ocr_engines ?? [])
-    .filter((engine) => engine.uses_text_layout)
-    .map((engine) => engine.name);
-
   const [draft, setDraft] = useState<ProfileDraft>(emptyDraft);
   const [baseline, setBaseline] = useState<ProfileDraft>(draft);
   const [openProfileId, setOpenProfileId] = useState<string | null>(null);
@@ -297,7 +284,6 @@ export function ProfileWorkspaceScreen({ initialCreate = false }: ProfileWorkspa
     setSketchError(undefined);
   }
 
-  const selectedRegion = draft.regions.find((region) => region.key === selectedRegionKey) ?? null;
   const shapes: OverlayShape[] = [
     ...draft.regions.map(
       (region): OverlayShape => ({
@@ -613,45 +599,6 @@ export function ProfileWorkspaceScreen({ initialCreate = false }: ProfileWorkspa
         </div>
 
       </div>
-
-      <Dialog
-        actions={<Button onClick={closeProfileSettings}>Done</Button>}
-        description="Changes stay in this draft until you save the profile."
-        onClose={closeProfileSettings}
-        open={profileSettingsOpen}
-        title="Profile OCR settings"
-      >
-        {profileSettingsOpen ? (
-          <OcrSettingsPanel
-            categories={draft.categories}
-            disabled={editingDisabled}
-            onAllowedCharsChange={(allowedChars) => {
-              setDraft((current) => ({
-                ...current,
-                regions: current.regions.map((region) =>
-                  region.key === selectedRegionKey
-                    ? { ...region, allowed_chars: allowedChars, text_layout: region.text_layout ?? DEFAULT_REGION_TEXT_LAYOUT }
-                    : region,
-                ),
-              }));
-            }}
-            textLayoutUsedBy={textLayoutUsedBy}
-            onTextLayoutChange={(layout) => {
-              setDraft((current) => ({
-                ...current,
-                regions: current.regions.map((region) =>
-                  region.key === selectedRegionKey
-                    ? { ...region, allowed_chars: region.allowed_chars ?? characterAlphabetOf(current), text_layout: layout }
-                    : region,
-                ),
-              }));
-            }}
-            onSelectRegion={setSelectedRegionKey}
-            region={selectedRegion}
-            regions={draft.regions}
-          />
-        ) : null}
-      </Dialog>
 
       <Dialog
         actions={
