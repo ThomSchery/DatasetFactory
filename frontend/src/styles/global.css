@@ -8,12 +8,10 @@
 }
 
 html {
-  /* FE-038: the room for the page scrollbar is always reserved. A classic bar
-     takes ~15 px, and when it appeared (a taller page, or Scan rules added by
-     choosing an engine) the whole layout - content, the bar, the
-     Upload/Profile/Run switch - jumped sideways. With a stable gutter every
-     page has the same width whether or not it scrolls. */
-  scrollbar-gutter: stable;
+  /* FE-038: the document itself does not scroll - the shell is exactly the
+     window and its content area scrolls (see AppShell.css), with its own
+     stable gutter, so the top bar and the icon rail always reach the edges. */
+  scrollbar-gutter: auto;
   background-color: var(--color-canvas-default);
   background-image: none;
   color: var(--color-text-strong-default);

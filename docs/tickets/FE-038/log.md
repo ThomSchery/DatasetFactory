@@ -148,3 +148,30 @@ Previous, Box (JSX move in FrameEditor.tsx, no CSS change). The class list
 opens downward inside the panel, so below ~900 px of window height the page
 scrolls to reach Delete / Change class (the gutter is stable, no layout jump).
 Two FE-027 tests that asserted "Box above Annotations" now assert the new order.
+
+### Korekta menu na ekranie Profile
+
+- [x] Komponenty i interakcje: usunąć akcję Profile OCR settings z AppMenu oraz przypisany Dialog. Sprawdzić menu dla edytowanego i nowego profilu oraz testy reguł skanowania kroku Run.
+- [x] Układ (GRID-01/02), typografia (FONTSIZE, LHEIGHT, TYPO), kolory (COLOR), obrysy (BORDER, RADIUS), cienie (SHADOW) i stany przycisków (COLOR-07, OPACITY) pochodzą z istniejącego menu. Usunięcie pozycji nie wymaga nowych stylów ani tokenów.
+
+## Layout fills the whole window (2026-11-30)
+
+User pointed at the right edge of Setup: the layout did not use the whole
+page. Cause: `scrollbar-gutter: stable` on `html` reserves 15 px outside the
+layout; on a page that does not scroll it stays an empty strip, the top bar
+stops 15 px short of the window edge and the right margin (39 px) is larger
+than the left one (24 px). That strip cannot be painted.
+Fix: the document no longer scrolls. `.df-shell` is exactly 100dvh; the content
+area (`.df-shell__main`, position: relative) scrolls with `scrollbar-gutter:
+stable`, so the gutter lies inside the app frame, under the top bar, and the
+top bar and the icon rail reach the window edges. The right padding of the
+content area is `24px - scrollbar width` (`--scrollbar-width`, measured once
+in AppShell with a probe), so the layout is 24 px from the window edge on both
+sides, with or without a scrollbar. No layout jump: the gutter is always
+reserved. Replaces the html gutter of the previous entry.
+Checked at 1400x640, 1400x900, 1859x881, 1200x700, 800x600, 575x800 on Upload,
+Profile, Run, Annotations and Review: content right gap 24 px everywhere,
+top bar to the window edge, rail to the bottom, no document scroll, wheel
+scrolls the content area (Run + Tesseract keeps its right edge).
+Stale e2e: specs that assert `window.scrollY` / the document scrollbar
+(fe023-shell, visual-qa Space/pan tests) must target `.df-shell__main`.

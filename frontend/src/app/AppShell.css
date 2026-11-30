@@ -183,3 +183,31 @@
   .df-shell__segments { gap: var(--element-gap-md); padding: calc(var(--toolbar-gap) / 2); }
   .df-shell__segments .df-nav-item--segment { padding-inline: var(--segment-inline); }
 }
+
+/* FE-038: the shell is exactly the window; only the content area scrolls.
+   Its scrollbar gutter is reserved inside it, so the layout never jumps when
+   a page starts to scroll, and the top bar and the rail reach the edges. The
+   right padding gives the gutter back to the margin: 24 px from the window
+   edge on both sides (the left one is measured from the rail). */
+.df-shell {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+}
+.df-shell > .df-side-nav--strip {
+  min-height: 0;
+}
+.df-shell__main {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: var(--site-padding)
+    max(var(--size-none), calc(var(--site-padding) - var(--scrollbar-width, 0px)))
+    var(--site-padding) var(--site-padding);
+}
+.df-shell__content {
+  width: 100%;
+  margin: 0;
+}
