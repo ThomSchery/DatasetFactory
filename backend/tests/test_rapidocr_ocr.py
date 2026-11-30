@@ -559,7 +559,10 @@ def test_the_real_loader_needs_no_network_and_reads_from_the_pinned_files() -> N
     assert callable(reader)
 
 
-def test_refines_single_digit_and_mixed_size_neighbours_on_source_pixels(tmp_path: Path) -> None:
+@pytest.mark.parametrize("ink", ["white", "red"])
+def test_refines_single_digit_and_mixed_size_neighbours_on_source_pixels(
+    tmp_path: Path, ink: str
+) -> None:
     # RapidOCR returns tall cells for both "9" and the smaller "/1" on its baseline.
     reader = FakeReader(
         [
@@ -575,17 +578,17 @@ def test_refines_single_digit_and_mixed_size_neighbours_on_source_pixels(tmp_pat
     with Image.open(workspace.resolve_relpath(path)) as source:
         image = source.copy()
     draw = ImageDraw.Draw(image)
-    draw.rectangle((7, 4, 19, 16), outline="white", width=2)
-    draw.line((19, 15, 19, 26), fill="white", width=2)
-    draw.line((26, 26, 32, 13), fill="white")
-    draw.rectangle((36, 15, 39, 26), fill="white")
+    draw.rectangle((7, 4, 19, 16), outline=ink, width=2)
+    draw.line((19, 15, 19, 26), fill=ink, width=2)
+    draw.line((26, 26, 32, 13), fill=ink)
+    draw.rectangle((36, 15, 39, 26), fill=ink)
     image.save(workspace.resolve_relpath(path))
 
     result = engine.detect_characters(path, ["9", "/", "1"])
     assert [(r.char, r.bbox_local) for r in result] == [
-        ("9", BBox(7, 4, 14, 23)),
-        ("/", BBox(26, 13, 7, 14)),
-        ("1", BBox(36, 15, 4, 12)),
+        ("9", BBox(6, 3, 16, 25)),
+        ("/", BBox(25, 12, 9, 16)),
+        ("1", BBox(35, 14, 6, 14)),
     ]
 
 
@@ -610,3 +613,51 @@ def test_ambiguous_digits_and_disconnected_punctuation_keep_the_cell(tmp_path: P
 
     result = engine.detect_characters(path, ["8", ":"])
     assert [r.bbox_local for r in result] == [BBox(0, 0, 24, 20), BBox(26, 0, 7, 20)]
+
+
+def test_aligns_a_drifted_line_in_reading_order_and_ignores_the_bar_below(tmp_path: Path) -> None:
+    # Cells shifted right by almost a whole character and twice the glyph height,
+    # so no cell sits on its own glyph; the row is still read left to right.
+    def cell(left: int) -> list[list[float]]:
+        return _box(40 + 3 * left, 40, 40 + 3 * (left + 12), 40 + 3 * 24)
+
+    reader = FakeReader([[("1", 0.99, cell(17)), ("0", 0.99, cell(32)), ("0", 0.99, cell(47))]])
+    engine, workspace, _ = _engine(tmp_path, reader)
+    path = _crop(workspace, 64, 24)
+    image = Image.new("RGB", (64, 24), "black")
+    draw = ImageDraw.Draw(image)
+    for x in (5, 20, 35):
+        draw.rectangle((x, 3, x + 7, 16), outline="white", width=2)
+    draw.rectangle((0, 19, 55, 22), fill="white")
+    image.save(workspace.resolve_relpath(path))
+
+    result = engine.detect_characters(path, ["1", "0"])
+
+    assert [(r.char, r.bbox_local) for r in result] == [
+        ("1", BBox(4, 2, 10, 16)),
+        ("0", BBox(19, 2, 10, 16)),
+        ("0", BBox(34, 2, 10, 16)),
+    ]
+
+
+def test_keeps_only_allowed_characters_after_aligning_the_whole_line(tmp_path: Path) -> None:
+    # A lowercase letter the region does not allow still takes its glyph, so the
+    # allowed letters after it are not shifted onto the wrong glyph.
+    def cell(left: int) -> list[list[float]]:
+        return _box(40 + 3 * left, 40, 40 + 3 * (left + 12), 40 + 3 * 20)
+
+    reader = FakeReader([[("A", 0.9, cell(3)), ("u", 0.9, cell(18)), ("B", 0.9, cell(33))]])
+    engine, workspace, _ = _engine(tmp_path, reader)
+    path = _crop(workspace, 52, 20)
+    image = Image.new("RGB", (52, 20), "black")
+    draw = ImageDraw.Draw(image)
+    for x in (5, 20, 35):
+        draw.rectangle((x, 3, x + 7, 16), outline="white", width=2)
+    image.save(workspace.resolve_relpath(path))
+
+    result = engine.detect_characters(path, ["A", "B"])
+
+    assert [(r.char, r.bbox_local) for r in result] == [
+        ("A", BBox(4, 2, 10, 16)),
+        ("B", BBox(34, 2, 10, 16)),
+    ]

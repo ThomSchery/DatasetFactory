@@ -253,10 +253,8 @@ class RapidOcrEngine:
         reader = self._load_reader()
         prepared = self._prepare(image)
         lines = self._read(reader, prepared)
-        candidates = self._candidates(
-            lines, image.width, image.height, frozenset(allowed), provenance
-        )
-        return fit_hud_glyphs(image, candidates)
+        cells = self._line_cells(lines, image.width, image.height, provenance)
+        return fit_hud_glyphs(image, cells, frozenset(allowed))
 
     def cancel_current(self) -> None:
         """Ask the read in flight to be discarded; the library cannot be interrupted."""
@@ -288,7 +286,7 @@ class RapidOcrEngine:
     def _config_hash(whitelist: str, verified: VerifiedRapidOcr) -> str:
         payload = (
             f"engine=rapidocr;models={verified.models_sha256};upscale={UPSCALE};"
-            f"padding={PADDING};classifier=off;single_char_boxes=on;glyph_fit=bright-v1;whitelist={whitelist}"
+            f"padding={PADDING};classifier=off;single_char_boxes=on;glyph_fit=line-order-v3;whitelist={whitelist}"
         )
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
@@ -342,24 +340,24 @@ class RapidOcrEngine:
         return lines
 
     @staticmethod
-    def _candidates(
+    def _line_cells(
         lines: Sequence[Sequence[RecognizedCharacter]],
         width: int,
         height: int,
-        allowed: frozenset[str],
         provenance: OcrProvenance,
-    ) -> tuple[OcrCandidate, ...]:
-        """Map each character back into the crop and drop what the region may not contain.
+    ) -> tuple[tuple[OcrCandidate, ...], ...]:
+        """Map each character back into the crop, line by line.
 
-        The engine knows no whitelist, so the allowed characters are applied here, after
-        recognition: a character outside them is not an annotation the region can take.
-        A box that leaves the crop by a pixel of rounding is pulled back in; one with no
-        area left is dropped.
+        The engine knows no whitelist, so every character is kept here: the glyph fit
+        needs the whole line to align it, and drops what the region may not contain
+        afterwards. A box that leaves the crop by a pixel of rounding is pulled back
+        in; one with no area left, or a blank character, is dropped.
         """
-        candidates: list[OcrCandidate] = []
+        result: list[tuple[OcrCandidate, ...]] = []
         for line in lines:
+            candidates: list[OcrCandidate] = []
             for char, score, corners in line:
-                if char not in allowed or not corners:
+                if not char.strip() or not corners:
                     continue
                 xs = [corner[0] for corner in corners]
                 ys = [corner[1] for corner in corners]
@@ -377,7 +375,8 @@ class RapidOcrEngine:
                         provenance=provenance,
                     )
                 )
-        return tuple(candidates)
+            result.append(tuple(candidates))
+        return tuple(result)
 
     # --- inputs ---
 
