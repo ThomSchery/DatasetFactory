@@ -322,6 +322,59 @@
   min-width: 0;
 }
 
+/*
+ * FE-042: the picker field (Repeat Previous and Box) draws its groups — Custom,
+ * Numbers, Letters, Symbols — one way in both modes. A multiple choice puts a
+ * checkbox row beside the chevron, a single choice a plain title; both read as
+ * the same 12/600 primary label at the same x, every row is one list row tall
+ * (35 px), and the options are indented under the group name, not under the
+ * chevron.
+ */
+.df-grouped-options[data-mark-placement="end"] .df-grouped-options__row {
+  min-height: var(--list-row-height);
+}
+
+/* A `sm` Button is field tall (42 px); beside a list row the chevron is one row. */
+.df-grouped-options[data-mark-placement="end"] .df-collapsible-group__toggle.df-button {
+  min-height: var(--list-row-height);
+}
+
+.df-grouped-options[data-mark-placement="end"] .df-collapsible-group__title {
+  flex: 1 1 auto;
+  padding: calc((var(--list-row-height) - var(--font-size-xs) * var(--line-height-standard)) / 2)
+    var(--size-xs);
+  border-radius: var(--radius-md);
+  color: var(--color-text-strong-default);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-standard);
+}
+
+/* The whole single-choice header opens its group, as the whole multiple-choice
+   row acts on its checkbox: the chevron's hit area stretches over the title. */
+.df-grouped-options[data-mark-placement="end"] .df-collapsible-group__header:has(> .df-collapsible-group__title) {
+  position: relative;
+}
+
+.df-grouped-options[data-mark-placement="end"] .df-collapsible-group__header:has(> .df-collapsible-group__title) .df-collapsible-group__toggle {
+  /* `Button` is `position: relative`; the stretched hit area is the header's. */
+  position: static;
+}
+
+.df-grouped-options[data-mark-placement="end"] .df-collapsible-group__header:has(> .df-collapsible-group__title) .df-collapsible-group__toggle::after {
+  content: "";
+  position: absolute;
+  inset: var(--size-none);
+}
+
+.df-grouped-options[data-mark-placement="end"] .df-collapsible-group__header:has(> .df-collapsible-group__title:hover, > .df-collapsible-group__toggle:hover:not(:disabled)) .df-collapsible-group__title {
+  background: var(--color-surface-neutral-raised);
+}
+
+.df-grouped-options[data-mark-placement="end"] .df-grouped-options__row--option {
+  margin-inline-start: calc(var(--control-height-sm) + var(--size-xs) / 2);
+  padding-inline: var(--size-xs);
+}
+
 /* FE-041: the typed text inside a matching label — weight and the accent
    glyph colour (icon/primary, 9.6:1 on surface/page), not a fill. */
 .df-grouped-options__match {
