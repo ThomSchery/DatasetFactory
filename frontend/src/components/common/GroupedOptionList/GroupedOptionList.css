@@ -312,6 +312,13 @@
 
 /* FE-041: the mark in its own column at the end of the row, after the count,
    so checkboxes and radios line up whatever the label length. */
+.df-grouped-options[data-mark-placement="end"] .df-grouped-options__mark {
+  /* FE-043: an empty mark is drawn in `icon/placeholder`, the grey of the
+     chosen ones, not in the accent — the picker field stays as quiet as Box's
+     group headers; chosen and empty differ by shape (COLOR-09). */
+  color: var(--color-icon-muted-default);
+}
+
 .df-grouped-options[data-mark-placement="end"] .df-grouped-options__label {
   flex: 1 1 auto;
 }
@@ -381,14 +388,6 @@
   background: var(--color-surface-transparent);
   color: var(--color-icon-strong-default);
   font-weight: var(--font-weight-semibold);
-}
-
-/* FE-041: with nothing typed, the summary of the selection is the field's
-   value as far as the eye goes, so it is set as text, not as a hint. */
-.df-grouped-options--summary .df-grouped-options__filter .df-field__control::placeholder {
-  color: var(--color-text-strong-default);
-  font-weight: var(--font-weight-semibold);
-  opacity: 1;
 }
 
 /* TYPO-07 and DataList's rule: the trailing number is secondary, so weight and

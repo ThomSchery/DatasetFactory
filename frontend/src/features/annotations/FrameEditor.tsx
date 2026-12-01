@@ -494,20 +494,8 @@ function LoadedFrameEditor({
     const offered = new Set(copyOfferedIds);
     return (copySelection ?? copyDefaultSelection).filter((id) => offered.has(id));
   }, [copyDefaultSelection, copyOfferedIds, copySelection]);
-  /*
-   * FE-041: the closed picker is one field that says what Repeat will copy —
-   * how many of the offered classes and from which groups — instead of a tag
-   * per class.
-   */
-  const copySummary = useMemo(() => {
-    const chosen = new Set(copyEffectiveSelection);
-    const groups = copyGroups
-      .filter((group) => group.options.some((option) => chosen.has(option.id)))
-      .map((group) => group.label);
-    const total = copyOfferedIds.length;
-    const count = `${String(chosen.size)} of ${String(total)} ${total === 1 ? "class" : "classes"}`;
-    return groups.length === 0 ? count : `${count} · ${groups.join(", ")}`;
-  }, [copyEffectiveSelection, copyGroups, copyOfferedIds.length]);
+  // FE-043: the groups start folded, as in Box; a search still opens matches.
+  const copyGroupIds = useMemo(() => copyGroups.map((group) => group.id), [copyGroups]);
 
   function updateSelectionContext(annotationId: string | null): void {
     const current = selectionContextRef.current;
@@ -1386,6 +1374,7 @@ function LoadedFrameEditor({
               groups={copyGroups}
               highlightMatches
               icon="search"
+              initiallyCollapsedGroupIds={copyGroupIds}
               label={PREVIOUS_CLASS_LIST_LABEL}
               markPlacement="end"
               mode="multiple"
@@ -1393,8 +1382,9 @@ function LoadedFrameEditor({
                 setCopySelection(selection);
                 setCopyFeedback(null);
               }}
+              placeholder="Search"
+              searchField
               selectedIds={copyEffectiveSelection}
-              selectionSummary={copySummary}
             />
           )}
           {copyOfferedIds.length === 0 ? <p className="df-review-copy__empty">No classes to repeat.</p> : null}

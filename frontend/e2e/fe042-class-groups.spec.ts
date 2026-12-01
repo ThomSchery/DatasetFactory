@@ -69,6 +69,11 @@ async function openBoth(page: Page): Promise<{ boxList: Locator; repeatList: Loc
 
   const repeat = page.getByRole("region", { name: "Repeat Previous", exact: true });
   await repeat.getByRole("button", { name: "Expand list Classes of the previous frame and their counts" }).click();
+  // FE-043: Repeat groups start folded, as in Box.
+  const foldedRepeat = repeat.getByRole("button", { name: /^Expand group / });
+  while ((await foldedRepeat.count()) > 0) {
+    await foldedRepeat.first().click();
+  }
   const repeatList = repeat.getByRole("group", { name: "Classes of the previous frame and their counts" });
   await expect(boxList).toBeVisible();
   return { boxList, repeatList };

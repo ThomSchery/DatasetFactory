@@ -91,12 +91,13 @@ export interface GroupedOptionListProps {
    * choice beside it; without this a single choice carries no mark at all. */
   radioMarks?: boolean;
   /**
-   * FE-041 (`multiple`, not `inline`): one line that sums up the selection
-   * instead of a tag per option. It fills the empty filter, so the field is the
-   * search box of the list; the clear button clears the typed text, not the
-   * selection; `Escape` or focus leaving the control closes the list.
+   * FE-041 (`multiple`, not `inline`): the field is only the search box of the
+   * list — no tag per chosen option (the group and option marks carry the
+   * selection), `placeholder` fills it when empty, the clear button clears the
+   * typed text and not the selection, `Escape` or focus leaving closes the
+   * list. FE-043 replaced the selection summary with a plain search prompt.
    */
-  selectionSummary?: string;
+  searchField?: boolean;
   /** Text in the empty filter; defaults to `filterLabel`. A single choice
    * passes the chosen name here, so the closed control shows the selection. */
   placeholder?: string;
@@ -239,13 +240,13 @@ export function GroupedOptionList({
   onFilterChange,
   placeholder,
   radioMarks = false,
-  selectionSummary,
+  searchField = false,
   showSelectedDetail = false,
   selectedIds,
 }: GroupedOptionListProps) {
   const listId = useId();
   const combobox = mode === "single" && !inline;
-  const summarized = mode === "multiple" && !inline && selectionSummary !== undefined;
+  const searchOnly = mode === "multiple" && !inline && searchField;
   const [editing, setEditing] = useState(false);
   const [uncontrolledQuery, setUncontrolledQuery] = useState("");
   const [openState, setOpen] = useState(defaultOpen);
@@ -411,8 +412,8 @@ export function GroupedOptionList({
     onFilterChange?.("");
   }
 
-  /** FE-041: a summarized list closes like a field, and forgets its search. */
-  function closeSummarized(): void {
+  /** FE-041: a search-only list closes like a field, and forgets its search. */
+  function closeSearchOnly(): void {
     setOpen(false);
     setRequestedActiveId(null);
     clearQuery();
@@ -553,12 +554,12 @@ export function GroupedOptionList({
         activate(row, false);
         return;
       case "Escape":
-        if (!summarized) {
+        if (!searchOnly) {
           return;
         }
         event.preventDefault();
         event.stopPropagation();
-        closeSummarized();
+        closeSearchOnly();
         filterRef.current?.focus();
         return;
       default:
@@ -601,10 +602,10 @@ export function GroupedOptionList({
       }
       return;
     }
-    if (summarized && event.key === "Escape" && open) {
+    if (searchOnly && event.key === "Escape" && open) {
       event.preventDefault();
       event.stopPropagation();
-      closeSummarized();
+      closeSearchOnly();
       return;
     }
     if (event.key === "ArrowDown") {
@@ -645,7 +646,7 @@ export function GroupedOptionList({
       className={[
         "df-grouped-options",
         inline ? "df-grouped-options--inline" : null,
-        summarized ? "df-grouped-options--summary" : null,
+        searchOnly ? "df-grouped-options--search" : null,
       ]
         .filter(Boolean)
         .join(" ")}
@@ -655,7 +656,7 @@ export function GroupedOptionList({
       data-shortcut-scope="list"
       onFocus={() => setFocusWithin(true)}
       onPointerDownCapture={
-        summarized
+        searchOnly
           ? () => {
               pointerInside.current = true;
               const release = () => {
@@ -668,7 +669,7 @@ export function GroupedOptionList({
       }
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget)) return;
-        if (summarized && event.relatedTarget === null && pointerInside.current) {
+        if (searchOnly && event.relatedTarget === null && pointerInside.current) {
           // Keep focus in the control, so the next press outside still closes it.
           queueMicrotask(() => filterRef.current?.focus({ preventScroll: true }));
           return;
@@ -679,14 +680,14 @@ export function GroupedOptionList({
           setEditing(false);
           setRequestedActiveId(null);
         }
-        if (summarized) {
-          closeSummarized();
+        if (searchOnly) {
+          closeSearchOnly();
         }
       }}
     >
       {inline ? null : (
       <div className="df-grouped-options__control">
-        {mode === "multiple" && !summarized
+        {mode === "multiple" && !searchOnly
           ? selectedOptions.map((option, index) => (
               <span className="df-grouped-options__tag" key={option.id}>
                 <span className="df-grouped-options__tag-label">{option.label}</span>
@@ -745,7 +746,7 @@ export function GroupedOptionList({
               setOpen(true);
             }}
             onKeyDown={handleFilterKeyDown}
-            placeholder={summarized ? selectionSummary : (placeholder ?? filterLabel)}
+            placeholder={placeholder ?? filterLabel}
             ref={filterRef}
             value={
               combobox && !editing
@@ -758,7 +759,7 @@ export function GroupedOptionList({
           ) : null}
         </div>
         <div className="df-grouped-options__control-actions">
-          {summarized && query !== "" ? (
+          {searchOnly && query !== "" ? (
             <Button
               aria-label="Clear the filter"
               className="df-grouped-options__clear"
@@ -773,7 +774,7 @@ export function GroupedOptionList({
               <Icon name="close" />
             </Button>
           ) : null}
-          {mode === "multiple" && !summarized && selectedIds.length > 0 ? (
+          {mode === "multiple" && !searchOnly && selectedIds.length > 0 ? (
             <Button
               aria-label="Clear the selection"
               className="df-grouped-options__clear"
@@ -856,7 +857,10 @@ export function GroupedOptionList({
                * is a mouse affordance only. `single` has no such row, so the
                * triangle *is* the group's row and rovers with the rest.
                */
-              toggleDisabled={disabled || filtering}
+              // FE-043: a search field's groups start folded, and a frozen
+              // frame still has to open them to read the counts — folding is
+              // a view, not a write, so `disabled` does not reach it there.
+              toggleDisabled={filtering || (disabled && !searchOnly)}
               toggleKeyDown={
                 mode === "single"
                   ? (event) => {

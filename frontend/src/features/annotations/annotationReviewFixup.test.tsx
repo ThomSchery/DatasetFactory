@@ -14,6 +14,7 @@ import {
   runFixture,
 } from "../../test/fixtures";
 import { renderApp, stubFetch, type StubbedResponse } from "../../test/harness";
+import { openRepeatClasses } from "../../test/classPicker";
 
 /** FE-022: ← n/N → — the counter opens the frame picker. */
 function frameCounter(): HTMLElement {
@@ -229,11 +230,7 @@ describe("FE-001-F4-FIX1 interaction regressions", () => {
     expect(fetchSpy.mock.calls.some(([url]) => url === "/api/v1/profiles/current")).toBe(false);
     // FE-017 C put the source's occurrence count on the row, so it is part of
     // the option's accessible name. FE-041: the Repeat list opens on demand.
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Expand list Classes of the previous frame and their counts",
-      }),
-    );
+    await openRepeatClasses(user);
     expect(await screen.findByRole("checkbox", { name: "health 1" })).toBeVisible();
   });
 

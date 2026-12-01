@@ -611,19 +611,20 @@ describe("GroupedOptionList — FE-041 picker field", () => {
             onChange?.(selection);
           }}
           selectedIds={selectedIds}
-          selectionSummary={`${String(selectedIds.length)} of 5 classes`}
+          placeholder="Search"
+          searchField
         />
         <button type="button">Outside</button>
       </>
     );
   }
 
-  it("shows a summary instead of tags and opens narrowed as soon as you type", async () => {
+  it("is a search field without tags and opens narrowed as soon as you type", async () => {
     const user = userEvent.setup();
     render(<SummaryHarness />);
 
     const filter = screen.getByLabelText("Filtruj klasy");
-    expect(filter).toHaveAttribute("placeholder", "2 of 5 classes");
+    expect(filter).toHaveAttribute("placeholder", "Search");
     expect(screen.queryByRole("button", { name: /Remove .* from the selection/ })).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "Score" })).toBeNull();
 
@@ -665,7 +666,9 @@ describe("GroupedOptionList — FE-041 picker field", () => {
     expect(checkbox("Score")).toHaveAttribute("aria-checked", "false");
     await user.click(screen.getByRole("button", { name: "Outside" }));
     expect(screen.queryByRole("checkbox", { name: "Score" })).toBeNull();
-    expect(filter).toHaveAttribute("placeholder", "1 of 5 classes");
+    await user.click(filter);
+    expect(checkbox("Score")).toHaveAttribute("aria-checked", "false");
+    expect(checkbox("Timer")).toHaveAttribute("aria-checked", "true");
   });
 
   it("puts the mark after the count and draws radios for a single choice", () => {

@@ -133,6 +133,11 @@ test("FE-017 pokazuje uporządkowany panel, licznik źródła i klasę przypisan
     await copyPanel
       .getByRole("button", { name: "Expand list Classes of the previous frame and their counts" })
       .click();
+    // FE-043: its groups start folded.
+    const foldedCopy = copyPanel.getByRole("button", { name: /^Expand group / });
+    while ((await foldedCopy.count()) > 0) {
+      await foldedCopy.first().click();
+    }
     const picker = copyPanel.getByRole("group", {
       name: "Classes of the previous frame and their counts",
     });

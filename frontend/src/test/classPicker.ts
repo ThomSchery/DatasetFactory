@@ -1,4 +1,4 @@
-import { within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -14,6 +14,24 @@ export async function openClassGroups(user: User, scope: HTMLElement = document.
     await user.click(field);
   }
   for (const group of within(scope).queryAllByRole("button", { name: /^Expand group / })) {
+    await user.click(group);
+  }
+}
+
+/**
+ * FE-041/FE-043: the Repeat Previous picker is a search field whose list opens
+ * on demand with its groups folded. Tests that pick classes open both.
+ */
+export async function openRepeatClasses(user: User): Promise<void> {
+  const panel = await screen.findByRole("region", { name: "Repeat Previous" });
+  // The picker appears once the previous frame's classes have loaded.
+  const toggle = await within(panel).findByRole("button", {
+    name: /^(Expand|Collapse) list Classes of the previous frame and their counts$/,
+  });
+  if (toggle.getAttribute("aria-expanded") !== "true") {
+    await user.click(toggle);
+  }
+  for (const group of within(panel).queryAllByRole("button", { name: /^Expand group / })) {
     await user.click(group);
   }
 }

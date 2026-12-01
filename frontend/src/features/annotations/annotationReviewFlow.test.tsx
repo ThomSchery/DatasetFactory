@@ -21,7 +21,7 @@ import {
   runFixture,
 } from "../../test/fixtures";
 import { renderApp, stubFetch, type StubbedResponse } from "../../test/harness";
-import { classOption } from "../../test/classPicker";
+import { classOption, openRepeatClasses } from "../../test/classPicker";
 
 /** FE-022: ← n/N → — the counter opens the frame picker. */
 function frameCounter(): HTMLElement {
@@ -1666,11 +1666,7 @@ describe("annotation review query states", () => {
     renderApp(["/annotations/run-1"]);
 
     // FE-041: the Repeat picker is a field; its list opens on demand.
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Expand list Classes of the previous frame and their counts",
-      }),
-    );
+    await openRepeatClasses(user);
     await user.click(await screen.findByRole("checkbox", { name: "Custom" }));
     await user.click(screen.getByRole("checkbox", { name: "Numbers" }));
     await user.click(screen.getByRole("button", { name: "Class 7, 1 annotations" }));
@@ -2298,11 +2294,7 @@ describe("annotation review query states", () => {
 
     // FE-041: opening the Repeat field is itself a press inside the picker,
     // and a row is the inner target.
-    await user.click(
-      screen.getByRole("button", {
-        name: "Expand list Classes of the previous frame and their counts",
-      }),
-    );
+    await openRepeatClasses(user);
     expect(screen.getByText("Unsaved")).toBeVisible();
     const copyRow = within(
       await screen.findByRole("group", { name: "Classes of the previous frame and their counts" }),
@@ -2331,11 +2323,7 @@ describe("annotation review query states", () => {
 
     // Freezing blocks writes, not reads: the list still opens (FE-041: the
     // toggle is not disabled with the rest) and shows its counts.
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Expand list Classes of the previous frame and their counts",
-      }),
-    );
+    await openRepeatClasses(user);
     const list = await screen.findByRole("group", {
       name: "Classes of the previous frame and their counts",
     });
@@ -2915,11 +2903,7 @@ describe("temporal frame navigation", () => {
 
   // FE-041: the picker is a field; its list opens under it on demand.
   async function openCopyPicker(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Expand list Classes of the previous frame and their counts",
-      }),
-    );
+    await openRepeatClasses(user);
   }
 
   it("ignores R and copies the preselected HUD level from the button instead", async () => {
@@ -3003,43 +2987,60 @@ describe("temporal frame navigation", () => {
     });
   });
 
-  it("sums up the selection in one field whose text filters the classes", async () => {
+  it("opens a Search field over folded groups whose marks carry the selection", async () => {
     const user = userEvent.setup();
     const requests: unknown[] = [];
     copyApi(requests);
     renderApp(["/annotations/run-1"]);
 
-    // FE-041 (Option B, filter in the field): closed, the field states what
-    // Repeat will copy; the panel header names the source frame.
+    // FE-041/FE-043: closed, the field is a search prompt; the panel header
+    // names the source frame.
     const field = await screen.findByLabelText("Filter classes");
     const panel = screen.getByRole("region", { name: "Repeat Previous" });
     expect(field).toHaveValue("");
-    expect(field.getAttribute("placeholder")).toMatch(/^\d+ of \d+ class(es)? · /);
+    expect(field).toHaveAttribute("placeholder", "Search");
     expect(within(panel).getByText(/^from frame/)).toBeVisible();
-    expect(
-      screen.queryByRole("checkbox", { name: "Timer 1" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Timer 1" })).not.toBeInTheDocument();
 
-    // Typing opens the list already narrowed; the clear button clears the
-    // text, not the selection.
-    await user.type(field, "tim");
+    // Opened, the groups are folded, as in Box, and their own checkbox says
+    // what is selected inside.
+    await user.click(
+      within(panel).getByRole("button", {
+        name: "Expand list Classes of the previous frame and their counts",
+      }),
+    );
     const list = screen.getByRole("group", {
       name: "Classes of the previous frame and their counts",
     });
+    expect(within(list).getByRole("checkbox", { name: "Custom" })).toHaveAttribute("aria-checked", "true");
+    expect(within(list).queryByRole("checkbox", { name: "Timer 1" })).toBeNull();
+
+    // Typing narrows the list and opens the matching group; the clear button
+    // clears the text, not the selection, and the groups fold again.
+    await user.type(field, "tim");
     expect(within(list).getByRole("checkbox", { name: "Timer 1" })).toBeVisible();
     expect(within(list).queryByRole("checkbox", { name: "Score 1" })).toBeNull();
-    const before = within(list).getByRole("checkbox", { name: "Timer 1" }).getAttribute("aria-checked");
     await user.click(within(panel).getByRole("button", { name: "Clear the filter" }));
     expect(field).toHaveValue("");
-    expect(within(list).getByRole("checkbox", { name: "Score 1" })).toBeVisible();
-    expect(within(list).getByRole("checkbox", { name: "Timer 1" })).toHaveAttribute(
-      "aria-checked",
-      before ?? "false",
-    );
+    expect(within(list).queryByRole("checkbox", { name: "Timer 1" })).toBeNull();
+    expect(within(list).getByRole("checkbox", { name: "Custom" })).toHaveAttribute("aria-checked", "true");
 
     // Escape closes it like any field.
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("checkbox", { name: "Timer 1" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Custom" })).not.toBeInTheDocument();
+  });
+
+  it("lets a frozen frame unfold the folded Repeat groups to read the counts", async () => {
+    const user = userEvent.setup();
+    reviewApi({ frame: frameDetailFixture({ review_status: "accepted" }) });
+    renderApp(["/annotations/run-1"]);
+
+    await openRepeatClasses(user);
+    const list = screen.getByRole("group", {
+      name: "Classes of the previous frame and their counts",
+    });
+    expect(within(list).getAllByRole("checkbox").length).toBeGreaterThan(1);
+    expect(screen.getByLabelText("Filter classes")).toBeDisabled();
   });
 
   it("refuses to copy when the selection is empty and says why", async () => {
