@@ -1370,31 +1370,39 @@ function LoadedFrameEditor({
             </div>
           )}
           {copyOfferedIds.length === 0 ? <p className="df-review-copy__empty">No classes to repeat.</p> : null}
-          <label className="df-review-copy__all-pending">
-            <input
-              checked={copyAllPending}
-              className="df-review-copy__all-pending-input"
-              disabled={!capabilities.canEdit || mutation.isPending}
-              onChange={(event) => {
-                setCopyAllPending(event.target.checked);
-                setCopyFeedback(null);
-              }}
-              type="checkbox"
-            />
-            <Icon name={copyAllPending ? "checkbox-selected" : "checkbox-empty"} />
-            <span>Apply to all pending frames</span>
-          </label>
+          <div className="df-review-copy__apply">
+            <span className="df-review-copy__apply-label" id="df-review-copy-apply-label">
+              Apply to
+            </span>
+            <div
+              aria-labelledby="df-review-copy-apply-label"
+              className="df-review-copy__apply-options"
+              role="group"
+            >
+              {(
+                [
+                  { allPending: false, label: "This frame" },
+                  { allPending: true, label: "All pending" },
+                ] as const
+              ).map((option) => (
+                <Button
+                  aria-pressed={copyAllPending === option.allPending}
+                  className="df-review-copy__apply-option"
+                  disabled={!capabilities.canEdit || mutation.isPending}
+                  key={option.label}
+                  onClick={() => {
+                    setCopyAllPending(option.allPending);
+                    setCopyFeedback(null);
+                  }}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          </div>
           <p className="df-review-copy__hint" id="df-review-copy-hint">
             <Icon name="info" />
-            <span>
-              {copyAllPending
-                ? `Repeat copies the selected classes from frame ${
-                    previousFrameKnown && hasPreviousFrame
-                      ? String(previousClasses.previous_frame_index)
-                      : "before this one"
-                  } to every pending frame of the run, replacing their boxes of those classes.`
-                : "Repeat copies the selected classes to this frame only. Tick the box to apply them to every pending frame."}
-            </span>
+            <span>Replaces boxes of the selected classes.</span>
           </p>
           <Button
             aria-describedby="df-review-copy-hint"
