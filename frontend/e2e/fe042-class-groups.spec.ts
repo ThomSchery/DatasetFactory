@@ -112,3 +112,37 @@ test("Repeat Previous and Box draw their class groups alike", async ({ page }) =
   ]);
   expect(heights.map((box) => Math.round(box!.height))).toEqual([35, 35, 35, 35]);
 });
+
+/*
+ * FE-044 — the focused field keeps one frame with the same corners in both
+ * panels: the focus ring is drawn inside the border, never 2 px outside it.
+ */
+test("Repeat Previous and Box fields have the same frame when focused", async ({ page }) => {
+  const frameOf = (control: Locator) =>
+    control.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return {
+        border: `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`,
+        outline: `${style.outlineWidth} ${style.outlineStyle} ${style.outlineColor}`,
+        outlineOffset: style.outlineOffset,
+        radius: `${style.borderTopLeftRadius} ${style.borderTopRightRadius} ${style.borderBottomLeftRadius} ${style.borderBottomRightRadius}`,
+      };
+    });
+
+  await page.getByRole("button", { name: "Class 7, 1 annotations", exact: true }).click();
+  const box = page.getByRole("region", { name: "Box", exact: true });
+  await box.getByRole("combobox", { name: "Class" }).click();
+  const boxFrame = await frameOf(box.locator(".df-grouped-options__control"));
+
+  const repeat = page.getByRole("region", { name: "Repeat Previous", exact: true });
+  await repeat.getByLabel("Filter classes", { exact: true }).click();
+  const repeatFrame = await frameOf(repeat.locator(".df-grouped-options__control"));
+  if (shots !== undefined) {
+    await page
+      .locator(".df-review-workspace__side-column")
+      .screenshot({ path: `${shots}/fields-focused.png`, animations: "disabled" });
+  }
+
+  expect(repeatFrame).toEqual(boxFrame);
+  expect(repeatFrame.outlineOffset.startsWith("-")).toBe(true);
+});

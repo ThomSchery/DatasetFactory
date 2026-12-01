@@ -382,7 +382,9 @@ p.df-review-classes {
   min-width: 0;
 }
 
-/* Keep the focus ring inside the class field border. */
+/* Keep the focus ring inside the class field border — FE-044: in Repeat
+   Previous too, so both fields keep one frame with the same corners. */
+.df-review-copy .df-grouped-options__control:focus-within,
 .df-annotation-popover .df-grouped-options__control:focus-within {
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
