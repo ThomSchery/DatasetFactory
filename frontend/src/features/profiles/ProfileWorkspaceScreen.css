@@ -27,11 +27,6 @@
   min-width: 0;
 }
 
-/* Phone: the picture box itself is the 279 px field; the tools sit under it. */
-.df-profile-workspace__canvas .df-region-canvas {
-  height: calc(var(--profile-image-height-sm) + var(--element-gap-lg) + var(--field-height));
-}
-
 .df-profile-workspace__empty-image .df-file-tile__pick.df-button {
   aspect-ratio: auto;
   height: var(--profile-image-height-sm);
@@ -89,15 +84,6 @@
   .df-profile-workspace__canvas {
     grid-column: 2;
     grid-row: 1;
-    padding: var(--element-padding-y-lg) var(--element-padding-x-lg);
-    border: var(--border-width-default) solid var(--color-stroke-panel-default);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-neutral-default);
-  }
-
-  /* FE-033/FE-034: the field grows with the window (shared with Run Setup). */
-  .df-profile-workspace__canvas .df-region-canvas {
-    height: var(--workspace-image-field-height);
   }
 
   .df-profile-workspace__empty-image .df-file-tile__pick.df-button {
@@ -135,20 +121,11 @@
 .df-profile-workspace__canvas {
   grid-column: 1 / -1;
   grid-row: auto;
-  padding: var(--shell-padding-compact);
-  border: var(--border-width-default) solid var(--color-stroke-panel-default);
-  border-radius: var(--radius-panel);
-  background: var(--color-shell-rail-default);
 }
-.df-profile-workspace__canvas .df-region-canvas,
 .df-profile-workspace .df-file-tile__pick.df-button {
   height: auto;
   min-height: 0;
 }
-.df-profile-workspace__canvas .df-region-canvas {
-  grid-template-rows: auto auto;
-}
-.df-profile-workspace__canvas .df-region-overlay,
 .df-profile-workspace .df-file-tile__pick.df-button {
   aspect-ratio: var(--preview-aspect-ratio);
 }
@@ -204,13 +181,4 @@
 /* FE-038: the profile picker is one row - glass, name, chevron - as on Run. */
 .df-profile-workspace__profile-panel > .df-grouped-options .df-grouped-options__separator {
   display: none;
-}
-
-/* FE-038: beside the panel the picture grows with the width only until the
-   page would scroll; past that the box keeps its height and the frame is
-   fitted inside it (zoom and pan as before). */
-@media (min-width: 769px) {
-  .df-profile-workspace__canvas .df-region-overlay {
-    max-height: var(--workspace-preview-max-height);
-  }
 }

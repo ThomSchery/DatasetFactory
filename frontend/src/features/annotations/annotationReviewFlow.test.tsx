@@ -266,6 +266,9 @@ describe("annotation review query states", () => {
     expect(screen.getByRole("button", { name: "Class health, 1 annotations" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Class 7, 1 annotations" })).toBeInTheDocument();
     expect(screen.queryByText("Ręczna")).not.toBeInTheDocument();
+    expect(screen.queryByText("7 · 91%")).not.toBeInTheDocument();
+    const ocrShape = within(overlay).getByRole("option", { name: /7, source OCR/ });
+    fireEvent.focus(ocrShape);
     expect(screen.getByText("7 · 91%")).toBeInTheDocument();
   });
 
@@ -3530,5 +3533,20 @@ describe("keyboard-complete annotation list", () => {
       expect(requests.filter((request) => request.method === "PATCH")).toHaveLength(2);
       expect(requests.filter((request) => request.method === "POST")).toHaveLength(2);
     });
+  });
+});
+
+describe("frozen frame inspection", () => {
+  it.each(["accepted", "rejected"] as const)("keeps %s annotations inspectable without allowing a mutation", async (review_status) => {
+    const user = userEvent.setup();
+    const fetchSpy = reviewApi({ frame: frameDetailFixture({ review_status }) });
+    renderApp(["/annotations/run-1"]);
+    const overlay = await screen.findByRole("listbox", { name: "Annotation boxes on the frame" });
+    const shape = within(overlay).getAllByRole("option")[0]!;
+    expect(shape).toHaveAttribute("tabindex", "0");
+    await user.click(shape);
+    expect(screen.getByLabelText("Annotation details")).toHaveTextContent("OCR");
+    await user.keyboard("{Delete}");
+    expect(fetchSpy.mock.calls.filter(([, init]) => ["POST", "PATCH", "DELETE"].includes(init?.method ?? "GET"))).toHaveLength(0);
   });
 });

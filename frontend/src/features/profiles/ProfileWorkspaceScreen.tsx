@@ -474,7 +474,7 @@ export function ProfileWorkspaceScreen({ initialCreate = false }: ProfileWorkspa
 
   return (
     <div className="df-profile-workspace">
-      <section aria-label="Reference screenshot" className="df-profile-workspace__canvas">
+      <section aria-label="Reference screenshot" className="df-profile-workspace__canvas df-workspace-preview">
         {imagePanel}
       </section>
 

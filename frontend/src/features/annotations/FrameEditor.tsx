@@ -1292,7 +1292,7 @@ function LoadedFrameEditor({
           <ClassList
             annotations={activeAnnotations}
             categories={profile.categories}
-            disabled={editorDisabled}
+            disabled={disabled || mutation.isPending || (!capabilities.canEdit && !capabilities.frozen)}
             onSelect={selectAnnotation}
             selectedId={selectedId}
           />
@@ -1429,6 +1429,13 @@ function LoadedFrameEditor({
 
         {/* FE-038: the Box panel sits at the foot of the column, so its class list opens into free space. */}
         <Panel className="df-review-box" title="Box">
+        {capabilities.frozen ? (
+          <p className="df-review-note">
+            {selectedId === null
+              ? "Read-only frame. Select a box to inspect its details."
+              : "Read-only frame. Annotation details are shown below the image."}
+          </p>
+        ) : (
         <AnnotationPopover
           annotation={popoverAnnotation}
           autoAssignedCategoryName={
@@ -1519,12 +1526,13 @@ function LoadedFrameEditor({
             removeAnnotation(popoverAnnotation.id);
           }}
         />
+        )}
         </Panel>
       </aside>
 
       <section
         aria-label={`Frame ${frame.frame_index} preview`}
-        className="df-review-workspace__preview"
+        className="df-review-workspace__preview df-workspace-preview"
       >
         {showingProfileImage ? (
           <ReferenceImage
@@ -1533,13 +1541,14 @@ function LoadedFrameEditor({
             url={profile.reference_asset_url}
           />
         ) : <RegionOverlay
-          disabled={editorDisabled}
+          disabled={disabled || mutation.isPending || (!capabilities.canEdit && !capabilities.frozen)}
           fill
           imageAlt={`Frame ${frame.frame_index} of run ${runId}`}
           imageUrl={frameImageUrl(frame.id, imageAttempt === 0 ? undefined : imageAttempt)}
           interactionMode="draw"
           key={`frame-image-${String(imageAttempt)}`}
           label="Annotation boxes on the frame"
+          labelVisibility="active"
           onDraw={capabilities.canEdit ? handleDraw : undefined}
           onImageError={() => {
             setImageError(true);

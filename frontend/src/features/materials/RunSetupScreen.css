@@ -40,7 +40,6 @@
   min-width: 0;
 }
 
-.df-run-setup__preview .df-region-canvas,
 .df-run-setup__placeholder {
   height: calc(var(--profile-image-height-sm) + var(--element-gap-lg) + var(--field-height));
 }
@@ -135,13 +134,8 @@
   .df-run-setup__preview {
     grid-column: 2;
     grid-row: 1;
-    padding: var(--element-padding-y-lg) var(--element-padding-x-lg);
-    border: var(--border-width-default) solid var(--color-stroke-panel-default);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-neutral-default);
   }
 
-  .df-run-setup__preview .df-region-canvas,
   .df-run-setup__placeholder {
     height: var(--workspace-image-field-height);
   }
@@ -204,21 +198,12 @@
 .df-run-setup__preview {
   grid-column: 1 / -1;
   grid-row: auto;
-  padding: var(--shell-padding-compact);
-  border: var(--border-width-default) solid var(--color-stroke-panel-default);
-  border-radius: var(--radius-panel);
-  background: var(--color-shell-rail-default);
 }
-.df-run-setup__preview .df-region-canvas,
 .df-run-setup .df-run-setup__placeholder,
 .df-run-setup .df-file-tile__pick.df-button {
   height: auto;
   min-height: 0;
 }
-.df-run-setup__preview .df-region-canvas {
-  grid-template-rows: auto auto;
-}
-.df-run-setup__preview .df-region-overlay,
 .df-run-setup .df-run-setup__placeholder,
 .df-run-setup .df-file-tile__pick.df-button {
   aspect-ratio: var(--preview-aspect-ratio);
@@ -382,11 +367,3 @@
 /* FE-038: a picker is one row - glass, text, chevron - as in the mockup; no
    inner frame and no separator before the chevron. */
 .df-run-setup__form .df-grouped-options__separator { display: none; }
-
-/* FE-038: as on Setup, beside the panel the picture grows with the width only
-   until the page would scroll; the frame is fitted inside the capped box. */
-@media (min-width: 769px) {
-  .df-run-setup__preview .df-region-overlay {
-    max-height: var(--workspace-preview-max-height);
-  }
-}

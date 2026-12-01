@@ -72,6 +72,8 @@ export interface RegionOverlayProps {
   interactionMode?: "select" | "draw";
   /** Accessible name of the set of rectangles. */
   label: string;
+  /** Review reveals one label at a time; accessible shape names always remain complete. */
+  labelVisibility?: "all" | "active";
   onImageError?: () => void;
   /** Absent means the surface is read-only: existing shapes, no new ones. */
   onDraw?: (rect: SourceRect) => void;
@@ -314,6 +316,7 @@ export function RegionOverlay({
   imageUrl,
   interactionMode = "select",
   label,
+  labelVisibility = "all",
   onDraw,
   onImageError,
   onRemove,
@@ -339,6 +342,8 @@ export function RegionOverlay({
   const panGestureRef = useRef<PanGesture | null>(null);
   const previousSelectedIdRef = useRef(selectedId);
   const viewRef = useRef<ViewTransform>(FIT_VIEW);
+  const [hoveredShapeId, setHoveredShapeId] = useState<string | null>(null);
+  const [focusedShapeId, setFocusedShapeId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [manipulation, setManipulation] = useState<Manipulation | null>(null);
   const [cursorPoint, setCursorPoint] = useState<SourcePoint | null>(null);
@@ -707,7 +712,9 @@ export function RegionOverlay({
   function selectShapeAt(clientX: number, clientY: number, fallbackId: string): void {
     const point = sourcePointAt(clientX, clientY);
     const hit = point === null ? undefined : smallestRectAtPoint(shapes, point);
-    onSelect?.(hit?.id ?? fallbackId);
+    const selectedShapeId = hit?.id ?? fallbackId;
+    onSelect?.(selectedShapeId);
+    optionRefs.current.get(selectedShapeId)?.focus?.();
   }
 
   function rectForManipulation(current: Manipulation, point: SourcePoint): SourceRect {
@@ -1055,6 +1062,12 @@ export function RegionOverlay({
     manipulation?.shapeId === shape.id ? { ...shape, ...manipulation.currentRect } : shape,
   );
 
+  const selectedLabelShape = renderedShapes.find((shape) => shape.id === selectedId);
+  const activeLabelShape =
+    renderedShapes.find((shape) => shape.id === hoveredShapeId) ??
+    renderedShapes.find((shape) => shape.id === focusedShapeId) ??
+    renderedShapes.find((shape) => shape.id === selectedId);
+
   const surfaceClasses = [
     "df-region-overlay__surface",
     canDraw ? "df-region-overlay__surface--drawable" : null,
@@ -1077,7 +1090,7 @@ export function RegionOverlay({
   const showToolbar = source !== null || tools !== undefined || trailing !== undefined;
 
   return (
-    <div className={fill ? "df-region-canvas df-region-canvas--fill" : "df-region-canvas"}>
+    <div className={fill ? "df-region-canvas df-region-canvas--fill" : "df-region-canvas"} data-label-visibility={labelVisibility}>
     <div
       className="df-region-overlay"
       data-disabled={disabled || undefined}
@@ -1109,6 +1122,19 @@ export function RegionOverlay({
         <svg
           aria-label={label}
           className={surfaceClasses}
+          onFocusCapture={(event) => {
+            if (labelVisibility === "active") {
+              setHoveredShapeId(null);
+              setFocusedShapeId(shapeIdFromTarget(event.target));
+            }
+          }}
+          onBlurCapture={() => setFocusedShapeId(null)}
+          onPointerOver={(event) => {
+            if (labelVisibility === "active") {
+              const point = pointFrom(event);
+              setHoveredShapeId((point === null ? undefined : smallestRectAtPoint(shapes, point)?.id) ?? shapeIdFromTarget(event.target));
+            }
+          }}
           onPointerCancel={(event) => {
             if (panGestureRef.current?.pointerId === event.pointerId) {
               finishPanGesture(false);
@@ -1150,11 +1176,18 @@ export function RegionOverlay({
             }
           }}
           onPointerLeave={() => {
+            setHoveredShapeId(null);
             pointerInsideRef.current = false;
             setSpacePressed(false);
             setCursorPoint(null);
           }}
-          onPointerMove={handlePointerMove}
+          onPointerMove={(event) => {
+            if (labelVisibility === "active") {
+              const point = pointFrom(event);
+              setHoveredShapeId((point === null ? undefined : smallestRectAtPoint(shapes, point)?.id) ?? shapeIdFromTarget(event.target));
+            }
+            handlePointerMove(event);
+          }}
           onPointerUp={handlePointerUp}
           // `none` rather than the default `xMidYMid meet`: it makes the map
           // from the rendered box onto the viewBox exactly linear, and that is
@@ -1221,7 +1254,8 @@ export function RegionOverlay({
         </svg>
         <div aria-hidden="true" className="df-region-overlay__labels">
           {renderedShapes.map((shape) =>
-            shape.displayLabel === undefined ? null : (
+            shape.displayLabel === undefined ||
+            (labelVisibility === "active" && shape.id !== activeLabelShape?.id && shape.tone !== "draft" && shape.tone !== "error") ? null : (
               <span
                 className={`df-region-overlay__label df-region-overlay__label--${shape.sourceKind ?? "ocr"}`}
                 data-overlay-label-for={shape.id}
@@ -1332,6 +1366,18 @@ export function RegionOverlay({
             </Button>
           </div>
         )}
+        {labelVisibility === "active" ? (
+          <p aria-label="Annotation details" className="df-region-overlay__selection">
+            {selectedLabelShape === undefined ? "Select an annotation for details." : (
+              <>
+                Annotation: <strong>{selectedLabelShape.displayLabel ?? selectedLabelShape.label}</strong>
+                {selectedLabelShape.sourceKind === undefined ? null : (
+                  <> · {selectedLabelShape.sourceKind === "ocr" ? "OCR" : "manual"}</>
+                )}
+              </>
+            )}
+          </p>
+        ) : null}
         {trailing === undefined ? null : (
           <div className="df-region-overlay__trailing">{trailing}</div>
         )}

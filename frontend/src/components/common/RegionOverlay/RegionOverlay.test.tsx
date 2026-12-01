@@ -1889,3 +1889,56 @@ describe("fill: the whole frame fits the field (FE-025, replaces the FE-022 crop
     expect(toolbar).toHaveTextContent("Run slot");
   });
 });
+
+
+describe("active annotation labels", () => {
+  const shapes: OverlayShape[] = [
+    { id: "ocr", label: "1, source OCR", displayLabel: "1 · 100%", detailLabel: "OCR confidence 100%", sourceKind: "ocr", x: 100, y: 100, width: 20, height: 30 },
+    { id: "manual", label: "9, source manual", displayLabel: "9", sourceKind: "manual", x: 200, y: 100, width: 20, height: 30 },
+  ];
+  it("keeps every box accessible while showing one label for selection, pointer or keyboard focus", () => {
+    const { container, rerender } = render(
+      <RegionOverlay imageUrl="/frame.png" imageAlt="Frame" label="Boxes" source={SOURCE} shapes={shapes} selectedId="ocr" labelVisibility="active" />,
+    );
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+    expect(screen.getByRole("option", { name: /1, source OCR.*OCR confidence 100%/ })).toBeInTheDocument();
+    const visibleLabels = () => [...container.querySelectorAll("[data-overlay-label-for]")].map((e) => e.getAttribute("data-overlay-label-for"));
+    expect(visibleLabels()).toEqual(["ocr"]);
+    expect(screen.getByLabelText("Annotation details")).toHaveTextContent("1 · 100% · OCR");
+    fireEvent.focus(screen.getByRole("option", { name: /1, source OCR/ }));
+    fireEvent.pointerOver(screen.getByRole("option", { name: /9, source manual/ }));
+    expect(visibleLabels()).toEqual(["manual"]);
+    expect(screen.getByLabelText("Annotation details")).toHaveTextContent("1 · 100% · OCR");
+    fireEvent.pointerLeave(screen.getByRole("listbox", { name: "Boxes" }));
+    expect(visibleLabels()).toEqual(["ocr"]);
+    fireEvent.focus(screen.getByRole("option", { name: /9, source manual/ }));
+    expect(visibleLabels()).toEqual(["manual"]);
+    rerender(<RegionOverlay imageUrl="/frame.png" imageAlt="Frame" label="Boxes" source={SOURCE} shapes={[shapes[0]]} selectedId="ocr" labelVisibility="active" />);
+    expect(visibleLabels()).toEqual(["ocr"]);
+  });
+  it("keeps Setup labels visible by default and always displays an unsaved draft", () => {
+    const { container, rerender } = render(<RegionOverlay imageUrl="/frame.png" imageAlt="Frame" label="Boxes" source={SOURCE} shapes={shapes} />);
+    expect(container.querySelectorAll("[data-overlay-label-for]")).toHaveLength(2);
+    rerender(<RegionOverlay imageUrl="/frame.png" imageAlt="Frame" label="Boxes" source={SOURCE} shapes={[...shapes, { ...shapes[0], id: "draft", tone: "draft", displayLabel: "Box" }]} labelVisibility="active" />);
+    expect(container.querySelectorAll("[data-overlay-label-for]")).toHaveLength(1);
+    expect(container.querySelector('[data-overlay-label-for="draft"]')).toBeInTheDocument();
+  });
+});
+
+it("resolves hover to the smallest nested box, even when the enclosing box is rendered last", () => {
+  const { container } = render(<RegionOverlay imageUrl="/frame.png" imageAlt="Frame" label="Nested boxes" source={SOURCE} labelVisibility="active" shapes={[
+    { id: "small", label: "Small", displayLabel: "Small", x: 100, y: 100, width: 20, height: 30 },
+    { id: "large", label: "Large", displayLabel: "Large", x: 0, y: 0, width: 500, height: 500 },
+  ]} />);
+  const surface = screen.getByRole("listbox", { name: "Nested boxes" });
+  layOutSurface(surface, 1920);
+  const enclosing = screen.getByRole("option", { name: /Large/ });
+  fireEvent.pointerMove(enclosing, { clientX: 110, clientY: 110 });
+  expect(container.querySelector('[data-overlay-label-for="small"]')).toBeInTheDocument();
+  fireEvent.pointerMove(enclosing, { clientX: 300, clientY: 300 });
+  expect(container.querySelector('[data-overlay-label-for="large"]')).toBeInTheDocument();
+  fireEvent.focus(screen.getByRole("option", { name: /Small/ }));
+  fireEvent.pointerOver(enclosing, { clientX: 300, clientY: 300 });
+  fireEvent.pointerLeave(surface);
+  expect(container.querySelector('[data-overlay-label-for="small"]')).toBeInTheDocument();
+});

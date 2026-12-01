@@ -202,7 +202,7 @@ export function RunSetupScreen() {
       <h1 className="df-run-setup__heading">Run Setup</h1>
 
       {/* FE-034: the same picture field as Profile, read-only. */}
-      <section aria-label="Reference screenshot" className="df-run-setup__preview">
+      <section aria-label="Reference screenshot" className="df-run-setup__preview df-workspace-preview">
         {preview.isSuccess && failedImageUrl === preview.data.reference_asset_url ? (
           <FatalError
             description="The image could not be loaded from the API. The file may have moved out of the workspace."

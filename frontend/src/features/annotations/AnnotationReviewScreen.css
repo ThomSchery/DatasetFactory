@@ -117,12 +117,7 @@
 .df-review-workspace__preview {
   grid-area: preview;
   display: grid;
-  height: var(--review-image-height-sm);
   min-width: 0;
-}
-
-.df-review-workspace__preview .df-region-canvas {
-  height: 100%;
 }
 
 .df-review-workspace__preview .df-reference-image {
@@ -136,37 +131,6 @@
 .df-review-workspace__all-state .df-reference-image__img {
   /* The frame navigator row sits above it, where Setup has the switch. */
   max-height: calc(var(--workspace-image-field-height) - var(--control-height-md) - var(--site-padding));
-}
-
-.df-review-workspace__preview .df-region-overlay {
-  border-radius: var(--radius-md);
-}
-
-/* Phone: Figma leaves no row for tools under the 511 px picture, so they float
-   in its lower corner instead of pushing the panels down. */
-@media (max-width: 575.98px) {
-  .df-review-workspace__preview .df-region-canvas {
-    position: relative;
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .df-review-workspace__preview .df-region-overlay__toolbar {
-    position: absolute;
-    z-index: 2;
-    inset-block-end: var(--element-gap-lg);
-    inset-inline-end: var(--element-gap-lg);
-    padding: var(--element-padding-y-md);
-    border-radius: var(--radius-sm);
-    background: var(--color-overlay-scrim);
-  }
-
-  .df-review-workspace__preview .df-region-overlay__zoom-value {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip: rect(0 0 0 0);
-  }
 }
 
 /* --- left column ---------------------------------------------------------- */
@@ -485,17 +449,9 @@ p.df-review-classes {
 
   .df-review-workspace__preview {
     grid-row: 2 / span 2;
-    /* The picture field is 543 px; the tool row sits under it. FE-038: this is
-       the least height, not the height - the picture spans the navigator and the
-       left column, so it ends where the Box panel ends (see below). */
-    height: auto;
-    align-self: stretch;
-    min-height: calc(var(--review-image-height-md) + var(--element-gap-lg) + var(--field-height));
+
   }
 
-  /* FE-038: the left column is as tall as the picture and the Box panel sits at
-     its foot, so the bottom of the Box panel and the bottom of the zoom tools
-     are one line at every window size. */
   .df-review-workspace__side-column {
     display: flex;
     flex-direction: column;
@@ -509,12 +465,7 @@ p.df-review-classes {
 }
 
 @media (min-width: 992px) {
-  /* Figma has no Review frame from 992 px; the 768 variant grows with the
-     window, and the picture never drops below its 768 height. */
+
   .df-review-workspace__preview {
-    min-height: max(
-      calc(var(--review-image-height-md) + var(--element-gap-lg) + var(--field-height)),
-      calc(100vh - var(--topbar-height) - var(--site-padding) * 6)
-    );
   }
 }
