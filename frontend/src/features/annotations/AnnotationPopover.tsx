@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   categoryInputFromName,
@@ -13,8 +13,6 @@ import { isOverlayPanPointerDown } from "../../components/common/RegionOverlay";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { InlineError } from "../../components/common/UiStates";
 import { copyOptionGroups } from "./copySelection";
-
-const VIEWPORT_ROOM_PROPERTY = "--df-annotation-popover-viewport-room";
 
 /**
  * Marks the panel root for screen-level keyboard handlers.
@@ -129,54 +127,6 @@ export function AnnotationPopover({
       categories.map((category) => category.name),
       proposedCategory.name,
     );
-
-  useLayoutEffect(() => {
-    const popover = popoverRef.current;
-    if (popover === null) {
-      return;
-    }
-
-    const updateViewportRoom = () => {
-      // `clientHeight` rather than `innerHeight`: a horizontal scrollbar takes
-      // height off the viewport, and a panel capped against `innerHeight` puts
-      // its last row underneath that scrollbar (FE-017 A).
-      const availableHeight = Math.max(
-        0,
-        Math.floor(
-          document.documentElement.clientHeight - popover.getBoundingClientRect().top,
-        ),
-      );
-      const nextValue = `${String(availableHeight)}px`;
-      if (popover.style.getPropertyValue(VIEWPORT_ROOM_PROPERTY) !== nextValue) {
-        popover.style.setProperty(VIEWPORT_ROOM_PROPERTY, nextValue);
-      }
-    };
-
-    updateViewportRoom();
-    window.addEventListener("resize", updateViewportRoom);
-    window.addEventListener("scroll", updateViewportRoom, { passive: true });
-
-    // Whatever precedes the panel decides where it starts, so its available
-    // room changes when that element changes height; observing it (never the
-    // constrained panel itself) keeps the measurement current without a
-    // resize feedback loop. Inside a `Panel` (the Box panel since FE-027, the
-    // Annotations panel before it) the editor is the first child of the
-    // panel body, so there is nothing to observe and mount, resize and scroll
-    // keep the measurement current; the observer only matters for a caller
-    // that renders the editor after other content.
-    const layoutAnchor = popover.previousElementSibling;
-    const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateViewportRoom);
-    if (observer !== null && layoutAnchor instanceof Element) {
-      observer.observe(layoutAnchor);
-    }
-
-    return () => {
-      window.removeEventListener("resize", updateViewportRoom);
-      window.removeEventListener("scroll", updateViewportRoom);
-      observer?.disconnect();
-    };
-  }, []);
 
   useEffect(() => {
     setForm((current) => syncFormState(current, categoryId));

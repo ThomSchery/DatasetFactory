@@ -256,7 +256,7 @@ p.df-review-classes {
   display: none;
 }
 
-.df-review-copy .df-button {
+.df-review-copy > .df-panel__body > .df-button {
   width: 100%;
 }
 
@@ -324,8 +324,6 @@ p.df-review-classes {
 /* --- the class field and the actions on the selected box ----------------- */
 
 .df-annotation-popover {
-  --df-annotation-popover-viewport-room: 100dvh;
-
   display: grid;
   /*
    * One track that can never grow past the panel: long text auto-placed
@@ -335,20 +333,14 @@ p.df-review-classes {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--element-gap-md);
   width: 100%;
-  max-height: var(--df-annotation-popover-viewport-room);
   min-width: 0;
-  /* FE-011-FIX1: a tall panel scrolls inside the viewport instead of
-     pushing its actions out of reach. */
-  overflow-y: auto;
 }
 
 .df-annotation-popover .df-grouped-options__control {
   min-height: var(--list-row-height);
 }
 
-/* FE-038: the panel clips its sides (overflow), so the focus ring drawn 2 px
-   outside the field showed only as two yellow lines above and below. Drawn
-   inside the border it is the whole frame. */
+/* Keep the focus ring inside the class field border. */
 .df-annotation-popover .df-grouped-options__control:focus-within {
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
