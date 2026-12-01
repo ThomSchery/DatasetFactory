@@ -315,11 +315,17 @@ p.df-review-classes {
   gap: var(--element-gap-md);
   padding: var(--element-padding-y-md);
   border: var(--border-width-default) solid var(--color-stroke-panel-default);
+  /* The frame and its segments share one radius. */
   border-radius: var(--radius-sm);
   background: var(--color-background-primary-default);
 }
 
 .df-review-copy .df-review-copy__apply-option.df-button {
+  /* The whole toggle is one field tall (42 px), like the Repeat button. */
+  min-height: calc(
+    var(--field-height) - 2 * var(--element-padding-y-md) - 2 * var(--border-width-default)
+  );
+  border-radius: var(--radius-sm);
   border-color: transparent;
   background: transparent;
   color: var(--color-text-weak-default);
