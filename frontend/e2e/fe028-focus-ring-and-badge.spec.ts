@@ -61,7 +61,7 @@ test("FE-028: Review moves the focus ring from the active class to Change class 
   const activeId = await row.getAttribute("id");
   await expect(filter).toHaveAttribute("aria-activedescendant", activeId!);
 
-  const change = panel.getByRole("button", { name: "Change class: assign another class to this box" });
+  const change = panel.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ });
   await tabTo(page, change);
   expect(await hasFocusOutline(row)).toBe(false);
   await expect(filter).not.toHaveAttribute("aria-activedescendant");

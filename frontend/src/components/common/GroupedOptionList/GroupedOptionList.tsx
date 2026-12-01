@@ -78,8 +78,25 @@ export interface GroupedOptionListProps {
   filterAction?: ReactNode;
   /** Label of the filter control; it is this component's own text input. */
   filterLabel: string;
+  /** FE-041: the typed text is marked inside every matching option label. */
+  highlightMatches?: boolean;
   /** 24 px glyph at the start of the control (Figma `search-profile`). */
   icon?: IconName;
+  /**
+   * FE-041: where a row carries its selection mark — before the label (the
+   * Figma default) or in a column at the end of the row, after the count.
+   */
+  markPlacement?: "start" | "end";
+  /** FE-041: a single choice draws a radio mark, so it reads like a multiple
+   * choice beside it; without this a single choice carries no mark at all. */
+  radioMarks?: boolean;
+  /**
+   * FE-041 (`multiple`, not `inline`): one line that sums up the selection
+   * instead of a tag per option. It fills the empty filter, so the field is the
+   * search box of the list; the clear button clears the typed text, not the
+   * selection; `Escape` or focus leaving the control closes the list.
+   */
+  selectionSummary?: string;
   /** Text in the empty filter; defaults to `filterLabel`. A single choice
    * passes the chosen name here, so the closed control shows the selection. */
   placeholder?: string;
@@ -212,18 +229,23 @@ export function GroupedOptionList({
   filterMaxLength,
   filterValue,
   groups,
+  highlightMatches = false,
   icon,
   label,
+  markPlacement = "start",
   mode,
   onChange,
   onConfirm,
   onFilterChange,
   placeholder,
+  radioMarks = false,
+  selectionSummary,
   showSelectedDetail = false,
   selectedIds,
 }: GroupedOptionListProps) {
   const listId = useId();
   const combobox = mode === "single" && !inline;
+  const summarized = mode === "multiple" && !inline && selectionSummary !== undefined;
   const [editing, setEditing] = useState(false);
   const [uncontrolledQuery, setUncontrolledQuery] = useState("");
   const [openState, setOpen] = useState(defaultOpen);
@@ -240,6 +262,10 @@ export function GroupedOptionList({
   const rowRefs = useRef(new Map<string, HTMLElement>());
   const tagRefs = useRef(new Map<string, HTMLElement>());
   const filterRef = useRef<HTMLInputElement | null>(null);
+  // FE-041: a press inside the control that lands on something unfocusable
+  // (the list padding, a group's label) blurs the filter with no
+  // `relatedTarget`; that is still inside, so it must not close the list.
+  const pointerInside = useRef(false);
   // Index the removed tag held, so focus can land on whichever tag slides
   // into that slot once the shorter list re-renders — or on the filter, if
   // none is left. A ref rather than state: it is read-and-cleared inside an
@@ -378,6 +404,20 @@ export function GroupedOptionList({
     setCollapsed(groupId, !collapsedIds.has(groupId));
   }
 
+  function clearQuery(): void {
+    if (filterValue === undefined) {
+      setUncontrolledQuery("");
+    }
+    onFilterChange?.("");
+  }
+
+  /** FE-041: a summarized list closes like a field, and forgets its search. */
+  function closeSummarized(): void {
+    setOpen(false);
+    setRequestedActiveId(null);
+    clearQuery();
+  }
+
   function toggleOption(optionId: string): readonly string[] {
     if (mode === "single") {
       return [optionId];
@@ -512,6 +552,15 @@ export function GroupedOptionList({
         event.preventDefault();
         activate(row, false);
         return;
+      case "Escape":
+        if (!summarized) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        closeSummarized();
+        filterRef.current?.focus();
+        return;
       default:
     }
   }
@@ -552,6 +601,12 @@ export function GroupedOptionList({
       }
       return;
     }
+    if (summarized && event.key === "Escape" && open) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSummarized();
+      return;
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       // FE-008-FIX1: the filter enters the choices, not the disclosure chrome.
@@ -587,24 +642,51 @@ export function GroupedOptionList({
 
   return (
     <div
-      className={inline ? "df-grouped-options df-grouped-options--inline" : "df-grouped-options"}
+      className={[
+        "df-grouped-options",
+        inline ? "df-grouped-options--inline" : null,
+        summarized ? "df-grouped-options--summary" : null,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      data-mark-placement={markPlacement}
       data-open={open || undefined}
       data-outside-click-exempt={exemptFromOutsideClick || undefined}
       data-shortcut-scope="list"
       onFocus={() => setFocusWithin(true)}
+      onPointerDownCapture={
+        summarized
+          ? () => {
+              pointerInside.current = true;
+              const release = () => {
+                pointerInside.current = false;
+              };
+              window.addEventListener("pointerup", release, { once: true });
+              window.addEventListener("pointercancel", release, { once: true });
+            }
+          : undefined
+      }
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget)) return;
+        if (summarized && event.relatedTarget === null && pointerInside.current) {
+          // Keep focus in the control, so the next press outside still closes it.
+          queueMicrotask(() => filterRef.current?.focus({ preventScroll: true }));
+          return;
+        }
         setFocusWithin(false);
         if (combobox && onConfirm === undefined) {
           setOpen(false);
           setEditing(false);
           setRequestedActiveId(null);
         }
+        if (summarized) {
+          closeSummarized();
+        }
       }}
     >
       {inline ? null : (
       <div className="df-grouped-options__control">
-        {mode === "multiple"
+        {mode === "multiple" && !summarized
           ? selectedOptions.map((option, index) => (
               <span className="df-grouped-options__tag" key={option.id}>
                 <span className="df-grouped-options__tag-label">{option.label}</span>
@@ -663,7 +745,7 @@ export function GroupedOptionList({
               setOpen(true);
             }}
             onKeyDown={handleFilterKeyDown}
-            placeholder={placeholder ?? filterLabel}
+            placeholder={summarized ? selectionSummary : (placeholder ?? filterLabel)}
             ref={filterRef}
             value={
               combobox && !editing
@@ -676,7 +758,22 @@ export function GroupedOptionList({
           ) : null}
         </div>
         <div className="df-grouped-options__control-actions">
-          {mode === "multiple" && selectedIds.length > 0 ? (
+          {summarized && query !== "" ? (
+            <Button
+              aria-label="Clear the filter"
+              className="df-grouped-options__clear"
+              disabled={disabled}
+              onClick={() => {
+                clearQuery();
+                filterRef.current?.focus();
+              }}
+              size="sm"
+              variant="muted"
+            >
+              <Icon name="close" />
+            </Button>
+          ) : null}
+          {mode === "multiple" && !summarized && selectedIds.length > 0 ? (
             <Button
               aria-label="Clear the selection"
               className="df-grouped-options__clear"
@@ -742,6 +839,7 @@ export function GroupedOptionList({
                     disabled={disabled}
                     index={rowIndexById.get(groupRowId) ?? 0}
                     label={group.label}
+                    markPlacement={markPlacement}
                     mode={mode}
                     onActivate={activate}
                     onKeyDown={handleRowKeyDown}
@@ -785,10 +883,13 @@ export function GroupedOptionList({
                   checked={selected.has(option.id) ? "true" : "false"}
                   detail={option.detail}
                   disabled={disabled}
+                  highlight={highlightMatches && filtering ? query : undefined}
                   index={rowIndexById.get(option.id) ?? 0}
                   key={option.id}
                   label={option.label}
+                  markPlacement={markPlacement}
                   mode={mode}
+                  radioMarks={radioMarks}
                   onActivate={activate}
                   onKeyDown={handleRowKeyDown}
                   refCallback={(element) => {
@@ -844,13 +945,34 @@ interface OptionRowElementProps {
   checked: "true" | "false" | "mixed";
   detail?: string;
   disabled: boolean;
+  /** The filter text to mark inside the label (FE-041). */
+  highlight?: string;
   index: number;
   label: string;
+  markPlacement?: "start" | "end";
   mode: "single" | "multiple";
   onActivate: (row: Row, confirm: boolean) => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>, index: number) => void;
+  radioMarks?: boolean;
   refCallback: (element: HTMLDivElement | null) => void;
   row: Row;
+}
+
+/** The label with the first occurrence of the filter text wrapped in `<mark>`. */
+function highlightedLabel(label: string, highlight: string | undefined): ReactNode {
+  const needle = highlight === undefined ? "" : normalize(highlight);
+  const start = needle === "" ? -1 : label.toLocaleLowerCase("pl").indexOf(needle);
+  if (start < 0) {
+    return label;
+  }
+  const end = start + needle.length;
+  return (
+    <>
+      {label.slice(0, start)}
+      <mark className="df-grouped-options__match">{label.slice(start, end)}</mark>
+      {label.slice(end)}
+    </>
+  );
 }
 
 function OptionRowElement({
@@ -861,15 +983,37 @@ function OptionRowElement({
   checked,
   detail,
   disabled,
+  highlight,
   index,
   label,
+  markPlacement = "start",
   mode,
   onActivate,
   onKeyDown,
+  radioMarks = false,
   refCallback,
   row,
 }: OptionRowElementProps) {
   const single = mode === "single";
+  const markIcon: IconName | null = single
+    ? radioMarks
+      ? checked === "true"
+        ? "radio-selected"
+        : "radio-empty"
+      : null
+    : checked === "true"
+      ? "checkbox-selected"
+      : checked === "mixed"
+        ? "checkbox-mixed"
+        : "checkbox-empty";
+  // FE-025: the Figma checkboxes. A single choice carries no mark unless the
+  // list asks for radios (FE-041).
+  const mark =
+    markIcon === null ? null : (
+      <span aria-hidden="true" className="df-grouped-options__mark">
+        <Icon name={markIcon} />
+      </span>
+    );
   const classes = [
     "df-grouped-options__row",
     `df-grouped-options__row--${row.kind}`,
@@ -899,13 +1043,8 @@ function OptionRowElement({
       role={single ? "option" : "checkbox"}
       tabIndex={active && !disabled ? 0 : -1}
     >
-      {single ? null : (
-        // FE-025: the Figma checkboxes. A single choice carries no mark at all.
-        <span aria-hidden="true" className="df-grouped-options__mark">
-          <Icon name={checked === "true" ? "checkbox-selected" : checked === "mixed" ? "checkbox-mixed" : "checkbox-empty"} />
-        </span>
-      )}
-      <span className="df-grouped-options__label">{label}</span>
+      {markPlacement === "start" ? mark : null}
+      <span className="df-grouped-options__label">{highlightedLabel(label, highlight)}</span>
       {detail === undefined ? null : (
         <>
           {/*
@@ -917,6 +1056,7 @@ function OptionRowElement({
           <span className="df-grouped-options__detail">{detail}</span>
         </>
       )}
+      {markPlacement === "end" ? mark : null}
     </div>
   );
 }

@@ -282,13 +282,13 @@ describe("annotation review query states", () => {
     // FE-027: with nothing selected the Box panel says what fills it; there is
     // no class field to reach the API at all.
     expect(panel).toHaveTextContent(
-      "Draw a box on the picture, or pick an annotation below to change its class.",
+      "Draw a box on the picture, or pick an annotation above to change its class.",
     );
     expect(within(panel).queryByRole("combobox")).toBeNull();
     expect(within(panel).queryAllByRole("option")).toHaveLength(0);
     expect(within(panel).queryByRole("button", { name: "Delete" })).toBeNull();
     expect(
-      within(panel).queryByRole("button", { name: "Change class: assign another class to this box" }),
+      within(panel).queryByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }),
     ).toBeNull();
 
     await user.click(panel);
@@ -323,7 +323,7 @@ describe("annotation review query states", () => {
     expect(within(annotations).queryByRole("combobox", { name: "Class" })).toBeNull();
     expect(
       within(annotations).queryByRole("button", {
-        name: "Change class: assign another class to this box",
+        name: /^Change class( to .+)?: assign another class to this box$/,
       }),
     ).toBeNull();
   });
@@ -889,7 +889,7 @@ describe("annotation review query states", () => {
     await user.click((await classOption(user, popover, "health")));
     await user.click(
       within(popover).getByRole("button", {
-        name: "Change class: assign another class to this box",
+        name: /^Change class( to .+)?: assign another class to this box$/,
       }),
     );
     await waitFor(() => {
@@ -965,7 +965,7 @@ describe("annotation review query states", () => {
     await user.click((await classOption(user, popover, "health")));
     await user.click(
       within(popover).getByRole("button", {
-        name: "Change class: assign another class to this box",
+        name: /^Change class( to .+)?: assign another class to this box$/,
       }),
     );
     await waitFor(() => {
@@ -1099,7 +1099,7 @@ describe("annotation review query states", () => {
     await within(popover).findByRole("alert");
 
     // "Discard box" now deletes a saved annotation, not a client-side draft.
-    await user.click(within(popover).getByRole("button", { name: "Discard box" }));
+    await user.click(screen.getByRole("button", { name: "Discard box" }));
 
     const empty = await screen.findByRole("region", { name: "Annotation — nothing selected" });
     expect(within(empty).queryByRole("alert")).not.toBeInTheDocument();
@@ -1287,7 +1287,7 @@ describe("annotation review query states", () => {
         ).length,
       ).toBeGreaterThanOrEqual(2);
 
-      await user.click(within(popover).getByRole("button", { name: "Change class: assign another class to this box" }));
+      await user.click(within(popover).getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }));
       await waitFor(() => {
         expect(writes).toHaveLength(2);
       });
@@ -1345,14 +1345,14 @@ describe("annotation review query states", () => {
     for (const option of within(popover).getAllByRole("option")) {
       expect(option).toHaveAttribute("aria-selected", "false");
     }
-    expect(within(popover).getByRole("button", { name: "Change class: assign another class to this box" })).toBeDisabled();
+    expect(within(popover).getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ })).toBeDisabled();
     expect(
       within(popover).queryByRole("button", { name: /Create and assign class/ }),
     ).not.toBeInTheDocument();
     expect(writes).toHaveLength(1);
 
     await user.click(blocking);
-    await user.click(within(popover).getByRole("button", { name: "Change class: assign another class to this box" }));
+    await user.click(within(popover).getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }));
     await waitFor(() => {
       expect(writes).toHaveLength(2);
     });
@@ -1665,6 +1665,12 @@ describe("annotation review query states", () => {
     });
     renderApp(["/annotations/run-1"]);
 
+    // FE-041: the Repeat picker is a field; its list opens on demand.
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Expand list Classes of the previous frame and their counts",
+      }),
+    );
     await user.click(await screen.findByRole("checkbox", { name: "Custom" }));
     await user.click(screen.getByRole("checkbox", { name: "Numbers" }));
     await user.click(screen.getByRole("button", { name: "Class 7, 1 annotations" }));
@@ -1681,7 +1687,7 @@ describe("annotation review query states", () => {
 
     // `R` carried this copy until FE-015 A3 retired it; the button takes over,
     // reached from the keyboard so the open panel is not dismissed on the way.
-    screen.getByRole("button", { name: "Repeat — copy the previous frame" }).focus();
+    screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" }).focus();
     await user.keyboard("{Enter}");
     await waitFor(() => {
       expect(writes).toHaveLength(2);
@@ -1754,7 +1760,7 @@ describe("annotation review query states", () => {
      * close it by the FE-014 boundary and clear the conflict gate along with
      * it, which is the very thing this regression is here to watch survive.
      */
-    screen.getByRole("button", { name: "Repeat — copy the previous frame" }).focus();
+    screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" }).focus();
     await user.keyboard("{Enter}");
     await waitFor(() => {
       expect(writes).toHaveLength(2);
@@ -2072,7 +2078,7 @@ describe("annotation review query states", () => {
     });
 
     await user.click((await classOption(user, popover, "health")));
-    await user.click(within(popover).getByRole("button", { name: "Change class: assign another class to this box" }));
+    await user.click(within(popover).getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
@@ -2133,7 +2139,7 @@ describe("annotation review query states", () => {
     expect(filter).toHaveValue("Score");
     expect(recovered).toHaveAttribute("aria-selected", "true");
 
-    await user.click(within(popover).getByRole("button", { name: "Change class: assign another class to this box" }));
+    await user.click(within(popover).getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }));
     await waitFor(() => {
       expect(writes).toHaveLength(2);
     });
@@ -2262,7 +2268,7 @@ describe("annotation review query states", () => {
 
     // The button that fires the copy-previous mutation, not the picker that
     // selects what it copies — a real "outside" target, same as `body`.
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Repeat — copy the previous frame" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" }));
 
     await waitFor(() => {
       expect(within(overlay).getByRole("option")).toHaveAttribute(
@@ -2290,7 +2296,14 @@ describe("annotation review query states", () => {
     await user.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
     expect(screen.getByText("Unsaved")).toBeVisible();
 
-    // FE-022: the list is always open (Figma), so a row is the inner target.
+    // FE-041: opening the Repeat field is itself a press inside the picker,
+    // and a row is the inner target.
+    await user.click(
+      screen.getByRole("button", {
+        name: "Expand list Classes of the previous frame and their counts",
+      }),
+    );
+    expect(screen.getByText("Unsaved")).toBeVisible();
     const copyRow = within(
       await screen.findByRole("group", { name: "Classes of the previous frame and their counts" }),
     ).getAllByRole("checkbox")[0];
@@ -2316,8 +2329,13 @@ describe("annotation review query states", () => {
     });
     renderApp(["/annotations/run-1"]);
 
-    // Freezing blocks writes, not reads: the list stays on screen (FE-022:
-    // always open) with its counts.
+    // Freezing blocks writes, not reads: the list still opens (FE-041: the
+    // toggle is not disabled with the rest) and shows its counts.
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Expand list Classes of the previous frame and their counts",
+      }),
+    );
     const list = await screen.findByRole("group", {
       name: "Classes of the previous frame and their counts",
     });
@@ -2895,7 +2913,13 @@ describe("temporal frame navigation", () => {
     });
   }
 
+  // FE-041: the picker is a field; its list opens under it on demand.
   async function openCopyPicker(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Expand list Classes of the previous frame and their counts",
+      }),
+    );
   }
 
   it("ignores R and copies the preselected HUD level from the button instead", async () => {
@@ -2911,7 +2935,7 @@ describe("temporal frame navigation", () => {
       "aria-checked",
       "true",
     );
-    const copyButton = screen.getByRole("button", { name: "Repeat — copy the previous frame" });
+    const copyButton = screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" });
     copyButton.focus();
     // FE-015 A3 retired `R`. The press must reach nothing at all, not even the
     // focused button, so the copy below is the only request in this test.
@@ -2946,7 +2970,7 @@ describe("temporal frame navigation", () => {
         screen.getByRole("checkbox", { name: `${name} 1` }),
       ).toHaveAttribute("aria-checked", "true");
     }
-    await user.click(screen.getByRole("button", { name: "Repeat — copy the previous frame" }));
+    await user.click(screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" }));
 
     await waitFor(() => {
       expect(requests).toContainEqual({ scope: "character", expected_version: 7 });
@@ -2966,7 +2990,7 @@ describe("temporal frame navigation", () => {
       "mixed",
     );
     await user.click(screen.getByRole("checkbox", { name: "7 1" }));
-    await user.click(screen.getByRole("button", { name: "Repeat — copy the previous frame" }));
+    await user.click(screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" }));
 
     await waitFor(() => {
       expect(requests).toEqual([
@@ -2979,20 +3003,43 @@ describe("temporal frame navigation", () => {
     });
   });
 
-  it("lists every class of the previous frame inline, with counts, in a scrolling box", async () => {
+  it("sums up the selection in one field whose text filters the classes", async () => {
+    const user = userEvent.setup();
     const requests: unknown[] = [];
     copyApi(requests);
     renderApp(["/annotations/run-1"]);
 
-    // FE-022 (Figma Repeat Previous): the rows are always on screen in a fixed
-    // list box, so there is no filter field and nothing to expand first.
-    const list = await screen.findByRole("group", {
+    // FE-041 (Option B, filter in the field): closed, the field states what
+    // Repeat will copy; the panel header names the source frame.
+    const field = await screen.findByLabelText("Filter classes");
+    const panel = screen.getByRole("region", { name: "Repeat Previous" });
+    expect(field).toHaveValue("");
+    expect(field.getAttribute("placeholder")).toMatch(/^\d+ of \d+ class(es)? · /);
+    expect(within(panel).getByText(/^from frame/)).toBeVisible();
+    expect(
+      screen.queryByRole("checkbox", { name: "Timer 1" }),
+    ).not.toBeInTheDocument();
+
+    // Typing opens the list already narrowed; the clear button clears the
+    // text, not the selection.
+    await user.type(field, "tim");
+    const list = screen.getByRole("group", {
       name: "Classes of the previous frame and their counts",
     });
     expect(within(list).getByRole("checkbox", { name: "Timer 1" })).toBeVisible();
+    expect(within(list).queryByRole("checkbox", { name: "Score 1" })).toBeNull();
+    const before = within(list).getByRole("checkbox", { name: "Timer 1" }).getAttribute("aria-checked");
+    await user.click(within(panel).getByRole("button", { name: "Clear the filter" }));
+    expect(field).toHaveValue("");
     expect(within(list).getByRole("checkbox", { name: "Score 1" })).toBeVisible();
-    expect(screen.queryByLabelText("Filter classes")).not.toBeInTheDocument();
-    expect(list.closest(".df-review-copy__box")).not.toBeNull();
+    expect(within(list).getByRole("checkbox", { name: "Timer 1" })).toHaveAttribute(
+      "aria-checked",
+      before ?? "false",
+    );
+
+    // Escape closes it like any field.
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("checkbox", { name: "Timer 1" })).not.toBeInTheDocument();
   });
 
   it("refuses to copy when the selection is empty and says why", async () => {
@@ -3003,7 +3050,7 @@ describe("temporal frame navigation", () => {
 
     await openCopyPicker(user);
     await user.click(await screen.findByRole("checkbox", { name: "Custom" }));
-    expect(screen.getByRole("button", { name: "Repeat — copy the previous frame" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" })).toBeDisabled();
     expect(
       screen.getByText("Select at least one class or a whole group to repeat."),
     ).toBeVisible();
@@ -3046,7 +3093,7 @@ describe("temporal frame navigation", () => {
     expect(
       await screen.findByText("This is the first frame of the run — there is no earlier frame to copy."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Repeat — copy the previous frame" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" })).toBeDisabled();
     // No picker at all: there is nothing to type towards, so an empty list with
     // a "nothing matches" message would be a lie.
     expect(screen.queryByLabelText("Filter classes")).not.toBeInTheDocument();
@@ -3073,7 +3120,7 @@ describe("temporal frame navigation", () => {
         "The previous frame (0) has no annotations — nothing to repeat.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Repeat — copy the previous frame" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" })).toBeDisabled();
     expect(screen.queryByLabelText("Filter classes")).not.toBeInTheDocument();
   });
 
@@ -3108,7 +3155,7 @@ describe("temporal frame navigation", () => {
     // The source frame is named from the backend's answer, not from the
     // filtered frame list this screen happens to hold.
     expect(
-      screen.getByRole("button", { name: "Repeat — copy the previous frame" }),
+      screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" }),
     ).toHaveAttribute(
       "title",
       "Copies from frame 2 — the previous one in time, whatever the status filter.",
@@ -3126,7 +3173,7 @@ describe("temporal frame navigation", () => {
     });
     renderApp(["/annotations/run-1"]);
 
-    await user.click(await screen.findByRole("button", { name: "Repeat — copy the previous frame" }));
+    await user.click(await screen.findByRole("button", { name: "Repeat on this frame — copy the previous frame" }));
     expect(
       await screen.findByText(
         "The previous frame no longer has annotations in the selected classes. Nothing changed.",
@@ -3327,7 +3374,7 @@ describe("review filters and mutations", () => {
     await user.clear(classField);
     await user.type(classField, "health");
     await user.click((await classOption(user, document.body, "health")));
-    await user.click(screen.getByRole("button", { name: "Change class: assign another class to this box" }));
+    await user.click(screen.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }));
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("The data changed in the meantime");
@@ -3436,7 +3483,7 @@ describe("review filters and mutations", () => {
     await user.clear(classField);
     await user.type(classField, "health");
     await user.click((await classOption(user, document.body, "health")));
-    const saveButton = screen.getByRole("button", { name: "Change class: assign another class to this box" });
+    const saveButton = screen.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ });
     await user.click(saveButton);
 
     expect(saveButton).toHaveAttribute("aria-busy", "true");
@@ -3470,7 +3517,7 @@ describe("keyboard-complete annotation list", () => {
     const classSelect = screen.getByLabelText("Class");
     await user.clear(classSelect);
     await user.type(classSelect, "health");
-    const saveClass = screen.getByRole("button", { name: "Change class: assign another class to this box" });
+    const saveClass = screen.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ });
     await user.keyboard("{Enter}");
 
     await waitFor(() => expect(saveClass).toBeEnabled());

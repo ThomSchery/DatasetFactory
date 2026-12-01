@@ -63,7 +63,6 @@ function renderPopover(overrides: PopoverOverrides = {}) {
         onCategoryFilterChange={vi.fn()}
         onClose={onClose}
         onCreateCategory={onCreateCategory}
-        onDelete={vi.fn()}
       />
     </div>
   );
@@ -246,7 +245,7 @@ describe("AnnotationPopover", () => {
       "aria-selected",
       "true",
     );
-    await user.click(screen.getByRole("button", { name: "Change class: assign another class to this box" }));
+    await user.click(screen.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }));
     expect(onCategoryChange).toHaveBeenCalledWith("health");
   });
 
@@ -269,11 +268,11 @@ describe("AnnotationPopover", () => {
     }
     expect((await classOption(user, document.body, "Health"))).toBeVisible();
     expect((await classOption(user, document.body, "7"))).toBeVisible();
-    expect(screen.getByRole("button", { name: "Change class: assign another class to this box" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ })).toBeDisabled();
     expect(onCategoryChange).not.toHaveBeenCalled();
 
     await user.click((await classOption(user, document.body, "Health")));
-    await user.click(screen.getByRole("button", { name: "Change class: assign another class to this box" }));
+    await user.click(screen.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }));
     expect(onCategoryChange).toHaveBeenCalledWith("health");
   });
 

@@ -25,6 +25,9 @@ async function measure(page: Page, panel: Locator, save: Locator): Promise<Panel
     if (!(saveElement instanceof HTMLElement)) {
       throw new Error("FE-013 save button is not in the panel");
     }
+    // FE-040/FE-041: the docked Box grows with the page instead of clamping to
+    // the viewport, so the action is reached by page scroll before the hit test.
+    saveElement.scrollIntoView({ block: "nearest" });
     const panelRect = panelElement.getBoundingClientRect();
     const saveRect = saveElement.getBoundingClientRect();
     const hit = document.elementFromPoint(
@@ -47,7 +50,7 @@ async function measure(page: Page, panel: Locator, save: Locator): Promise<Panel
         top: saveRect.top,
       },
     };
-  }, '[aria-label="Change class: assign another class to this box"]');
+  }, '[aria-label^="Change class"][aria-label$=": assign another class to this box"]');
 }
 
 function expectContained(geometry: PanelGeometry): void {
@@ -88,7 +91,7 @@ for (const conflict of conflicts) {
       .click();
 
     await expect(panel.getByRole("alert")).toContainText("already exists in the profile");
-    const save = panel.getByRole("button", { name: "Change class: assign another class to this box" });
+    const save = panel.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ });
     const afterConflict = await measure(page, panel, save);
     expectContained(afterConflict);
 
@@ -159,11 +162,11 @@ test("FE-013 offers manual recovery when the backend names no winner", async ({ 
   await expect(filter).toHaveValue("");
   await expect(panel.getByRole("option", { name: "ſ" })).toBeVisible();
   await expect(panel.getByRole("option", { name: "ſ" })).toHaveAttribute("aria-selected", "false");
-  await expect(panel.getByRole("button", { name: "Change class: assign another class to this box" })).toBeDisabled();
+  await expect(panel.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ })).toBeDisabled();
   await expect(panel.getByRole("button", { name: /Create and assign class/ })).toHaveCount(0);
 
   await panel.getByRole("option", { name: "ſ" }).click();
-  const save = panel.getByRole("button", { name: "Change class: assign another class to this box" });
+  const save = panel.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ });
   expectContained(await measure(page, panel, save));
   await save.click();
 

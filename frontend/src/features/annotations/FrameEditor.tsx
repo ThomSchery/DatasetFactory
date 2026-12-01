@@ -494,6 +494,20 @@ function LoadedFrameEditor({
     const offered = new Set(copyOfferedIds);
     return (copySelection ?? copyDefaultSelection).filter((id) => offered.has(id));
   }, [copyDefaultSelection, copyOfferedIds, copySelection]);
+  /*
+   * FE-041: the closed picker is one field that says what Repeat will copy —
+   * how many of the offered classes and from which groups — instead of a tag
+   * per class.
+   */
+  const copySummary = useMemo(() => {
+    const chosen = new Set(copyEffectiveSelection);
+    const groups = copyGroups
+      .filter((group) => group.options.some((option) => chosen.has(option.id)))
+      .map((group) => group.label);
+    const total = copyOfferedIds.length;
+    const count = `${String(chosen.size)} of ${String(total)} ${total === 1 ? "class" : "classes"}`;
+    return groups.length === 0 ? count : `${count} · ${groups.join(", ")}`;
+  }, [copyEffectiveSelection, copyGroups, copyOfferedIds.length]);
 
   function updateSelectionContext(annotationId: string | null): void {
     const current = selectionContextRef.current;
@@ -1337,14 +1351,26 @@ function LoadedFrameEditor({
           {decisionButtons}
         </Panel>
 
-        <Panel className="df-review-copy" title="Repeat Previous">
+        <Panel
+          aside={
+            previousFrameKnown && hasPreviousFrame ? (
+              <span className="df-review-panel-meta">
+                from frame <strong>{String(previousClasses.previous_frame_index)}</strong>
+              </span>
+            ) : undefined
+          }
+          className="df-review-copy"
+          title="Repeat Previous"
+        >
           {/*
             The panel keeps the explanation that distinguishes a missing source
             from an empty source, but the picker appears only when there is
             something real to choose. An empty filter would imply a typo.
+
+            FE-041: the picker is the Box panel's field — the field is the
+            search box, the list opens under it, marks in a column at the end.
           */}
           {copyOfferedIds.length === 0 ? null : (
-            <div className="df-review-copy__box">
             <GroupedOptionList
               disabled={!capabilities.canEdit || mutation.isPending}
               emptyMessage="No class of the previous frame matches."
@@ -1358,16 +1384,18 @@ function LoadedFrameEditor({
               exemptFromOutsideClick
               filterLabel="Filter classes"
               groups={copyGroups}
-              inline
+              highlightMatches
+              icon="search"
               label={PREVIOUS_CLASS_LIST_LABEL}
+              markPlacement="end"
               mode="multiple"
               onChange={(selection) => {
                 setCopySelection(selection);
                 setCopyFeedback(null);
               }}
               selectedIds={copyEffectiveSelection}
+              selectionSummary={copySummary}
             />
-            </div>
           )}
           {copyOfferedIds.length === 0 ? <p className="df-review-copy__empty">No classes to repeat.</p> : null}
           <div className="df-review-copy__apply">
@@ -1408,8 +1436,8 @@ function LoadedFrameEditor({
             aria-describedby="df-review-copy-hint"
             aria-label={
               copyAllPending
-                ? "Repeat — copy the previous frame to all pending frames"
-                : "Repeat — copy the previous frame"
+                ? "Repeat on pending frames — copy the previous frame to all pending frames"
+                : "Repeat on this frame — copy the previous frame"
             }
             disabled={copyDisabled}
             loading={currentBusyKey === "copy-previous"}
@@ -1420,7 +1448,8 @@ function LoadedFrameEditor({
                 : "Copies from the previous frame in time, whatever the status filter."
             }
           >
-            Repeat
+            {/* FE-041: the action names its scope, like the toggle above it. */}
+            {copyAllPending ? "Repeat on pending frames" : "Repeat on this frame"}
           </Button>
           <p aria-live="polite" className="df-review-copy__status">
             {copyStatus}
@@ -1428,7 +1457,50 @@ function LoadedFrameEditor({
         </Panel>
 
         {/* FE-038: the Box panel sits at the foot of the column, so its class list opens into free space. */}
-        <Panel className="df-review-box" title="Box">
+        <Panel
+          aside={
+            capabilities.frozen || popoverAnnotation === undefined ? undefined : (
+              /*
+               * FE-041: Delete sits in the panel header, so the Box panel ends
+               * in one full-width action like Repeat Previous. It is outside
+               * the popover's DOM, so it carries the popover's two contracts:
+               * its keyboard scope (Enter here is this button, not a geometry
+               * commit) and its outside-click exemption for this annotation.
+               */
+              <div
+                className="df-review-box__header-actions"
+                data-annotation-popover="actions"
+                data-annotation-selection-target={popoverAnnotation.id}
+              >
+                <Button
+                  disabled={editorDisabled}
+                  loading={currentBusyKey === `delete:${popoverAnnotation.id}`}
+                  onClick={() => {
+                    removeAnnotation(popoverAnnotation.id);
+                  }}
+                  size="sm"
+                  variant="muted"
+                >
+                  <Icon name="trash" />
+                  {/*
+                    "Discard box" removes a saved annotation as well as a draft:
+                    the box exists in the database the moment it is drawn
+                    (FE-017 D), and `removeAnnotation` sends the versioned
+                    `DELETE` for it.
+                  */}
+                  <span>
+                    {selectedId === DRAFT_ANNOTATION_ID ||
+                    autoAssigned?.annotationId === popoverAnnotation.id
+                      ? "Discard box"
+                      : "Delete"}
+                  </span>
+                </Button>
+              </div>
+            )
+          }
+          className="df-review-box"
+          title="Box"
+        >
         {capabilities.frozen ? (
           <p className="df-review-note">
             {selectedId === null
@@ -1518,12 +1590,6 @@ function LoadedFrameEditor({
               category,
               kind: "create-category",
             });
-          }}
-          onDelete={() => {
-            if (popoverAnnotation === undefined) {
-              return;
-            }
-            removeAnnotation(popoverAnnotation.id);
           }}
         />
         )}

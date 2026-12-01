@@ -368,7 +368,7 @@ describe("FE-010-FIX2 — Space-pan cannot activate the focused panel button", (
     await screen.findByRole("listbox", { name: "Annotation boxes on the frame" });
     await user.click(screen.getByRole("button", { name: "Class 7, 1 annotations" }));
     const dialog = screen.getByRole("dialog", { name: "Edit annotation 7" });
-    const deleteButton = within(dialog).getByRole("button", { name: "Delete" });
+    const deleteButton = screen.getByRole("button", { name: "Delete" });
     deleteButton.focus();
     expect(deleteButton).toHaveFocus();
 
@@ -511,7 +511,7 @@ describe("FE-009-FIX1 — Enter belongs to the focused control inside the panel"
 
     const dialog = screen.getByRole("dialog", { name: "Edit annotation 7" });
     await user.click((await classOption(user, dialog, "health")));
-    within(dialog).getByRole("button", { name: "Change class: assign another class to this box" }).focus();
+    within(dialog).getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }).focus();
     await user.keyboard("{Enter}");
 
     await waitFor(() => {
@@ -610,7 +610,7 @@ describe("FE-009-FIX1 — an unsaved nudge is visible and blocks acceptance", ()
 
     const dialog = screen.getByRole("dialog", { name: "Edit annotation 7" });
     await user.click((await classOption(user, dialog, "health")));
-    await user.click(within(dialog).getByRole("button", { name: "Change class: assign another class to this box" }));
+    await user.click(within(dialog).getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }));
 
     await waitFor(() => {
       expect(mutations(fetchSpy).filter((request) => "category_id" in request.body)).toHaveLength(1);

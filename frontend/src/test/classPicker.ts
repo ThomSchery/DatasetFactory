@@ -18,11 +18,18 @@ export async function openClassGroups(user: User, scope: HTMLElement = document.
   }
 }
 
+/** FE-041: the row of the box's own class ends in "current". */
+export function classOptionName(name: string): RegExp {
+  return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( current)?$`);
+}
+
 export async function classOption(
   user: User,
   scope: HTMLElement,
   name: string | RegExp,
 ): Promise<HTMLElement> {
   await openClassGroups(user, scope);
-  return within(scope).getByRole("option", { name });
+  return within(scope).getByRole("option", {
+    name: typeof name === "string" ? classOptionName(name) : name,
+  });
 }

@@ -195,6 +195,19 @@ const OWN = {
       { d: "M8.4399 12H15.5599", stroke: "icon-secondary", strokeWidth: 1.5 },
     ],
   },
+  /* FE-041: the single-choice mark of a class list, drawn with the paints of
+     the Figma checkbox beside it (outline `current` at rest; chosen = the
+     `icon-placeholder` outline on `surface-page` with an `icon-secondary`
+     mark), so a radio and a checkbox read as one family. */
+  "radio-empty": {
+    elements: [{ circle: { cx: 12, cy: 12, r: 9.25 }, stroke: "current", strokeWidth: 1.5 }],
+  },
+  "radio-selected": {
+    elements: [
+      { circle: { cx: 12, cy: 12, r: 9.25 }, fill: "surface-page", stroke: "icon-placeholder", strokeWidth: 1.5 },
+      { circle: { cx: 12, cy: 12, r: 4 }, fill: "icon-secondary" },
+    ],
+  },
   /* Confirm an edit (FE-025): a tick in the same line style; the document has
      no stand-alone one. */
   check: line("M4.75 12.25 9.5 17 19.25 7.25"),

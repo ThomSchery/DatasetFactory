@@ -587,3 +587,109 @@ describe("GroupedOptionList boundaries", () => {
     expect(onFilterChange).toHaveBeenLastCalledWith("🧩".repeat(200));
   });
 });
+
+/*
+ * FE-041 — Option B with the filter in the field: Repeat Previous sums up its
+ * selection in one field, Box marks its single choice, both put the mark at
+ * the end of the row and mark the typed text.
+ */
+describe("GroupedOptionList — FE-041 picker field", () => {
+  function SummaryHarness({ onChange }: { onChange?: (selection: readonly string[]) => void }) {
+    const [selectedIds, setSelectedIds] = useState<readonly string[]>(["score", "timer"]);
+    return (
+      <>
+        <GroupedOptionList
+          emptyMessage="Nic nie pasuje."
+          filterLabel="Filtruj klasy"
+          groups={GROUPS}
+          highlightMatches
+          label="Profile classes"
+          markPlacement="end"
+          mode="multiple"
+          onChange={(selection) => {
+            setSelectedIds(selection);
+            onChange?.(selection);
+          }}
+          selectedIds={selectedIds}
+          selectionSummary={`${String(selectedIds.length)} of 5 classes`}
+        />
+        <button type="button">Outside</button>
+      </>
+    );
+  }
+
+  it("shows a summary instead of tags and opens narrowed as soon as you type", async () => {
+    const user = userEvent.setup();
+    render(<SummaryHarness />);
+
+    const filter = screen.getByLabelText("Filtruj klasy");
+    expect(filter).toHaveAttribute("placeholder", "2 of 5 classes");
+    expect(screen.queryByRole("button", { name: /Remove .* from the selection/ })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Score" })).toBeNull();
+
+    await user.type(filter, "tim");
+    expect(checkbox("Timer")).toBeVisible();
+    expect(screen.queryByRole("checkbox", { name: "Score" })).toBeNull();
+    expect(checkbox("Timer").querySelector("mark")).toHaveTextContent("Tim");
+  });
+
+  it("clears the typed text, not the selection, with its clear button", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<SummaryHarness onChange={onChange} />);
+
+    const filter = screen.getByLabelText("Filtruj klasy");
+    await user.type(filter, "sc");
+    await user.click(screen.getByRole("button", { name: "Clear the filter" }));
+
+    expect(filter).toHaveValue("");
+    expect(filter).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(checkbox("Timer")).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("button", { name: "Clear the filter" })).toBeNull();
+  });
+
+  it("closes and forgets the search on Escape and when focus leaves", async () => {
+    const user = userEvent.setup();
+    render(<SummaryHarness />);
+
+    const filter = screen.getByLabelText("Filtruj klasy");
+    await user.type(filter, "sc");
+    await user.keyboard("{Escape}");
+    expect(filter).toHaveValue("");
+    expect(screen.queryByRole("checkbox", { name: "Score" })).toBeNull();
+
+    await user.click(filter);
+    expect(checkbox("Score")).toBeVisible();
+    await user.click(checkbox("Score"));
+    expect(checkbox("Score")).toHaveAttribute("aria-checked", "false");
+    await user.click(screen.getByRole("button", { name: "Outside" }));
+    expect(screen.queryByRole("checkbox", { name: "Score" })).toBeNull();
+    expect(filter).toHaveAttribute("placeholder", "1 of 5 classes");
+  });
+
+  it("puts the mark after the count and draws radios for a single choice", () => {
+    render(
+      <GroupedOptionList
+        defaultOpen
+        emptyMessage="Nic nie pasuje."
+        filterLabel="Klasa"
+        groups={[{ id: "game", label: "Custom", options: [{ detail: "current", id: "score", label: "Score" }, { id: "timer", label: "Timer" }] }]}
+        label="Profile classes"
+        markPlacement="end"
+        mode="single"
+        onChange={vi.fn()}
+        radioMarks
+        selectedIds={["timer"]}
+      />,
+    );
+
+    const current = screen.getByRole("option", { name: "Score current" });
+    const row = current.querySelector(".df-grouped-options__detail");
+    expect(row?.nextElementSibling).toHaveClass("df-grouped-options__mark");
+    expect(current.querySelector('[data-icon="radio-empty"]')).not.toBeNull();
+    expect(
+      screen.getByRole("option", { name: "Timer" }).querySelector('[data-icon="radio-selected"]'),
+    ).not.toBeNull();
+  });
+});

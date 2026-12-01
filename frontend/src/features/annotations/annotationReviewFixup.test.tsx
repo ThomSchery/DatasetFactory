@@ -228,7 +228,12 @@ describe("FE-001-F4-FIX1 interaction regressions", () => {
     ).toBe(true);
     expect(fetchSpy.mock.calls.some(([url]) => url === "/api/v1/profiles/current")).toBe(false);
     // FE-017 C put the source's occurrence count on the row, so it is part of
-    // the option's accessible name.
+    // the option's accessible name. FE-041: the Repeat list opens on demand.
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Expand list Classes of the previous frame and their counts",
+      }),
+    );
     expect(await screen.findByRole("checkbox", { name: "health 1" })).toBeVisible();
   });
 
@@ -310,8 +315,8 @@ describe("FE-001-F4-FIX1 interaction regressions", () => {
     const classField = screen.getByLabelText("Class");
     await user.clear(classField);
     await user.type(classField, "health");
-    await user.click(screen.getByRole("option", { name: "health" }));
-    const save = screen.getByRole("button", { name: "Change class: assign another class to this box" });
+    await user.click(screen.getByRole("option", { name: /^health( current)?$/ }));
+    const save = screen.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ });
     await user.click(save);
 
     expect(save).toHaveAttribute("aria-busy", "true");
@@ -481,8 +486,8 @@ describe("success refetches authoritative versions", () => {
     const classField = screen.getByLabelText("Class");
     await user.clear(classField);
     await user.type(classField, "health");
-    await user.click(screen.getByRole("option", { name: "health" }));
-    await user.click(screen.getByRole("button", { name: "Change class: assign another class to this box" }));
+    await user.click(screen.getByRole("option", { name: /^health( current)?$/ }));
+    await user.click(screen.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }));
 
     const conflict = await screen.findByRole("alert");
     expect(conflict).toHaveTextContent("Code: version_conflict");
@@ -493,8 +498,8 @@ describe("success refetches authoritative versions", () => {
 
     await user.clear(screen.getByLabelText("Class"));
     await user.type(screen.getByLabelText("Class"), "health");
-    await user.click(screen.getByRole("option", { name: "health" }));
-    await user.click(screen.getByRole("button", { name: "Change class: assign another class to this box" }));
+    await user.click(screen.getByRole("option", { name: /^health( current)?$/ }));
+    await user.click(screen.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }));
 
     await waitFor(() => {
       const patchBodies = fetchSpy.mock.calls
@@ -538,8 +543,8 @@ describe("success refetches authoritative versions", () => {
     const classField = screen.getByLabelText("Class");
     await user.clear(classField);
     await user.type(classField, "health");
-    await user.click(screen.getByRole("option", { name: "health" }));
-    const save = screen.getByRole("button", { name: "Change class: assign another class to this box" });
+    await user.click(screen.getByRole("option", { name: /^health( current)?$/ }));
+    const save = screen.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ });
     await user.click(save);
     await waitFor(() => {
       expect(frameRead).toBeGreaterThanOrEqual(2);

@@ -23,6 +23,8 @@ test.beforeEach(async ({ page }) => {
 
 test("Repeat group names remain readable beside compact disclosure buttons", async ({ page }) => {
   const repeat = page.getByRole("region", { name: "Repeat Previous", exact: true });
+  // FE-041: the list opens under the Repeat field on demand.
+  await repeat.getByRole("button", { name: "Expand list Classes of the previous frame and their counts" }).click();
   await expect(repeat.locator(".df-collapsible-group__header")).toHaveCount(3);
   for (const header of await repeat.locator(".df-collapsible-group__header").all()) {
     const label = header.locator(".df-grouped-options__label");
@@ -49,7 +51,7 @@ test("docked Box grows around its bounded picker instead of clipping it inside a
   const list = box.getByRole("listbox", { name: "Profile classes", exact: true });
   await expect(list).toBeVisible();
   expect(await list.evaluate((element) => getComputedStyle(element).overflowY)).toBe("auto");
-  const action = box.getByRole("button", { name: "Change class: assign another class to this box", exact: true });
+  const action = box.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/, exact: true });
   await action.scrollIntoViewIfNeeded();
   await expect(action).toBeVisible();
   const bounds = await action.boundingBox();

@@ -9,6 +9,7 @@ import {
 } from "../../api";
 import { Button } from "../../components/common/Button";
 import { GroupedOptionList } from "../../components/common/GroupedOptionList";
+import { Icon } from "../../components/common/Icon";
 import { isOverlayPanPointerDown } from "../../components/common/RegionOverlay";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { InlineError } from "../../components/common/UiStates";
@@ -62,7 +63,6 @@ interface AnnotationPopoverProps {
   onCategoryFilterChange: () => void;
   onClose: () => void;
   onCreateCategory: (category: CategoryInput) => void;
-  onDelete: () => void;
 }
 
 interface FormState {
@@ -99,7 +99,6 @@ export function AnnotationPopover({
   onCategoryFilterChange,
   onClose,
   onCreateCategory,
-  onDelete,
 }: AnnotationPopoverProps) {
   const categoryId = annotation?.category_id ?? "";
   const categoryName =
@@ -112,6 +111,27 @@ export function AnnotationPopover({
   const classGroups = useMemo(() => copyOptionGroups(categories), [categories]);
   // FE-038: the class groups start folded (a search still opens the matches).
   const foldedClassGroupIds = useMemo(() => classGroups.map((group) => group.id), [classGroups]);
+  /*
+   * FE-041: the class the box has now stays named in the list while another
+   * one is picked, so the change is visible before it is saved. A draft has no
+   * class of its own yet.
+   */
+  const boxGroups = useMemo(
+    () =>
+      draft || categoryId === ""
+        ? classGroups
+        : classGroups.map((group) => ({
+            ...group,
+            options: group.options.map((option) =>
+              option.id === categoryId ? { ...option, detail: "current" } : option,
+            ),
+          })),
+    [categoryId, classGroups, draft],
+  );
+  const pendingCategoryName =
+    draft || form.categoryId === "" || form.categoryId === categoryId
+      ? null
+      : (categories.find((category) => category.id === form.categoryId)?.name ?? null);
   const proposedCategory = categoryInputFromName(categoryQuery);
   const repeatsUnidentifiedConflict =
     proposedCategory !== null &&
@@ -248,7 +268,12 @@ export function AnnotationPopover({
       ref={popoverRef}
       role={annotation === undefined ? "region" : "dialog"}
     >
-      {annotation === undefined ? null : (
+      {/*
+        FE-041: the class field names the box's class, so a header that only
+        repeats it is gone; it stays for what the field cannot say — that this
+        is a new box, or what OCR reported about it.
+      */}
+      {annotation === undefined || !(draft || justDrawn || annotation.source === "ocr") ? null : (
       <header className="df-annotation-popover__header">
         {/*
           A box saved a moment ago by the draw gesture is still "the new box" to
@@ -307,7 +332,7 @@ export function AnnotationPopover({
          * like a control that was broken.
          */
         <p className="df-annotation-popover__empty">
-          Draw a box on the picture, or pick an annotation below to change its class.
+          Draw a box on the picture, or pick an annotation above to change its class.
         </p>
       ) : (
       <GroupedOptionList
@@ -349,10 +374,14 @@ export function AnnotationPopover({
             </Button>
           ) : null
         }
-        groups={classGroups}
+        groups={boxGroups}
+        highlightMatches
+        icon="search"
         key={annotation.id}
         label="Profile classes"
+        markPlacement="end"
         mode="single"
+        radioMarks
         onChange={(selection) => {
           const next = selection[0] ?? "";
           setForm((current) => ({ ...current, categoryId: next }));
@@ -383,31 +412,27 @@ export function AnnotationPopover({
       {categoryError === null ? null : <InlineError message={categoryError} />}
 
       {annotation === undefined ? null : (
-      <div className="df-annotation-popover__actions">
-        <Button
-          disabled={disabled || annotation === undefined}
-          loading={annotation !== undefined && busyKey === `delete:${annotation.id}`}
-          onClick={onDelete}
-          size="sm"
-          variant="muted"
-        >
-          {/*
-            "Porzuć box" now removes a saved annotation as well as a draft: the
-            box the operator is abandoning exists in the database the moment it
-            is drawn (FE-017 D), and `FrameEditor.removeAnnotation` sends the
-            versioned `DELETE` for it.
-          */}
-          {draft || justDrawn ? "Discard box" : "Delete"}
-        </Button>
+      <>
+        {/* FE-041: the same note-and-action foot as Repeat Previous. */}
+        <p className="df-review-hint">
+          <Icon name="info" />
+          <span>{draft ? "Names the box you just drew." : "Changes only the selected box."}</span>
+        </p>
         <Button
           /*
            * Reported, implemented as asked: "Zmień nazwę" here reassigns this
            * one box, while the identically worded action on the profile screen
            * (FE-016) renames a class across the whole profile. The accessible
            * name contains the visible label, as WCAG 2.5.3 requires, and then
-           * says which of the two this is.
+           * says which of the two this is. FE-041: the visible label names the
+           * class the box will get once one other than its own is picked.
            */
-          aria-label={draft ? "Save class" : "Change class: assign another class to this box"}
+          aria-label={
+            draft
+              ? "Save class"
+              : `Change class${pendingCategoryName === null ? "" : ` to ${pendingCategoryName}`}: assign another class to this box`
+          }
+          className="df-annotation-popover__save"
           disabled={disabled || annotation === undefined || form.categoryId === ""}
           loading={
             annotation !== undefined &&
@@ -416,11 +441,14 @@ export function AnnotationPopover({
           onClick={() => {
             saveCategory(form.categoryId);
           }}
-          size="sm"
         >
-          {draft ? "Save class" : "Change class"}
+          {draft
+            ? "Save class"
+            : pendingCategoryName === null
+              ? "Change class"
+              : `Change class to ${pendingCategoryName}`}
         </Button>
-      </div>
+      </>
       )}
 
       {!hasUnsavedGeometry ? null : (

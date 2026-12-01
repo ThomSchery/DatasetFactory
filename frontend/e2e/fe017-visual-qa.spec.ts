@@ -129,7 +129,10 @@ test("FE-017 pokazuje uporządkowany panel, licznik źródła i klasę przypisan
     const copyPanel = page.getByRole("region", {
       name: "Repeat Previous",
     });
-    // FE-022: the Repeat Previous list is always open.
+    // FE-041: the Repeat Previous list opens under its field on demand.
+    await copyPanel
+      .getByRole("button", { name: "Expand list Classes of the previous frame and their counts" })
+      .click();
     const picker = copyPanel.getByRole("group", {
       name: "Classes of the previous frame and their counts",
     });
@@ -140,7 +143,7 @@ test("FE-017 pokazuje uporządkowany panel, licznik źródła i klasę przypisan
     await expect(picker.getByRole("checkbox", { name: /^Score/ })).toHaveCount(0);
     // FE-022: the source frame is named in the Accept button's tooltip.
     await expect(
-      copyPanel.getByRole("button", { name: "Repeat — copy the previous frame" }),
+      copyPanel.getByRole("button", { name: "Repeat on this frame — copy the previous frame" }),
     ).toHaveAttribute(
       "title",
       "Copies from frame 16 — the previous one in time, whatever the status filter.",
@@ -173,7 +176,7 @@ test("FE-017 pokazuje uporządkowany panel, licznik źródła i klasę przypisan
 
     await expect(page.getByText("assigned: 7")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Change class: assign another class to this box" }),
+      page.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Discard box" })).toBeVisible();
     // The long class name must not widen the panel past its column.
@@ -194,7 +197,7 @@ test("FE-017 pokazuje uporządkowany panel, licznik źródła i klasę przypisan
     // have to be reachable without scrolling the panel.
     await expect(page.getByRole("button", { name: "Discard box" })).toBeInViewport();
     await expect(
-      page.getByRole("button", { name: "Change class: assign another class to this box" }),
+      page.getByRole("button", { name: /^Change class( to .+)?: assign another class to this box$/ }),
     ).toBeInViewport();
 
     await shoot(page, `drawn-box-${suffix}`);

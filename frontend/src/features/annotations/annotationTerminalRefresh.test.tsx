@@ -202,7 +202,7 @@ describe("terminal annotation refresh", () => {
     const editor = await screen.findByRole("dialog", { name: "Edit annotation health" });
     await openClassGroups(user, editor);
     await waitFor(() => {
-      expect(within(editor).getByRole("option", { name: "health" })).toHaveAttribute(
+      expect(within(editor).getByRole("option", { name: /^health( current)?$/ })).toHaveAttribute(
         "aria-selected",
         "true",
       );
@@ -362,7 +362,7 @@ describe("terminal annotation refresh", () => {
     const editor = await screen.findByRole("dialog", { name: "Edit annotation health" });
     await openClassGroups(user, editor);
     await waitFor(() => {
-      expect(within(editor).getByRole("option", { name: "health" })).toHaveAttribute(
+      expect(within(editor).getByRole("option", { name: /^health( current)?$/ })).toHaveAttribute(
         "aria-selected",
         "true",
       );

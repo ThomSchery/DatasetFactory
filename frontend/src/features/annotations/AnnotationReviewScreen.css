@@ -234,14 +234,58 @@ p.df-review-classes {
   justify-items: start;
 }
 
-/* Repeat Previous: the same list box and one Accept. */
-.df-review-copy__box {
-  height: calc(var(--list-row-height) * 4);
-  padding: var(--element-padding-y-md) var(--element-padding-x-md);
-  overflow-y: auto;
-  border: var(--border-width-default) solid var(--color-stroke-panel-default);
-  border-radius: var(--radius-sm);
-  background: var(--color-background-primary-default);
+/*
+ * FE-041: Repeat Previous and Box share one anatomy — a header with a fact or
+ * an action at its end, the class field that is also the search box, a note
+ * with an info glyph and one full-width action.
+ */
+.df-review-copy > .df-panel__header,
+.df-review-box > .df-panel__header {
+  min-height: var(--toolbar-control-height);
+}
+
+.df-review-panel-meta {
+  color: var(--color-text-weak-default);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-standard);
+  white-space: nowrap;
+}
+
+.df-review-panel-meta strong {
+  color: var(--color-text-strong-default);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Delete in the Box header: a quiet text action, red only under the pointer. */
+.df-review-box__header-actions .df-button {
+  min-height: var(--toolbar-control-height);
+  padding-inline: var(--element-padding-x-md);
+  border-color: var(--color-surface-transparent);
+  background: var(--color-surface-transparent);
+  color: var(--color-text-weak-default);
+}
+
+.df-review-box__header-actions .df-button:hover:not(:disabled) {
+  border-color: var(--color-surface-transparent);
+  background: var(--color-surface-neutral-hover);
+  color: var(--color-status-error-default);
+}
+
+.df-review-box__header-actions .df-button__content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-xxs);
+}
+
+.df-review-box__header-actions .df-icon {
+  width: var(--size-sm);
+  height: var(--size-sm);
+}
+
+.df-review-copy .df-grouped-options__control,
+.df-annotation-popover .df-grouped-options__control {
+  min-height: var(--field-height);
 }
 
 .df-review-copy__empty,
@@ -301,7 +345,8 @@ p.df-review-classes {
   color: var(--color-text-strong-default);
 }
 
-.df-review-copy__hint {
+.df-review-copy__hint,
+.df-review-hint {
   display: flex;
   align-items: flex-start;
   gap: var(--element-gap-md);
@@ -311,7 +356,8 @@ p.df-review-classes {
   line-height: var(--line-height-standard);
 }
 
-.df-review-copy__hint .df-icon {
+.df-review-copy__hint .df-icon,
+.df-review-hint .df-icon {
   flex: none;
   width: calc(var(--font-size-xs) * 1.5);
   height: calc(var(--font-size-xs) * 1.5);
@@ -336,18 +382,13 @@ p.df-review-classes {
   min-width: 0;
 }
 
-.df-annotation-popover .df-grouped-options__control {
-  min-height: var(--list-row-height);
-}
-
 /* Keep the focus ring inside the class field border. */
 .df-annotation-popover .df-grouped-options__control:focus-within {
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 .df-annotation-popover__header,
-.df-annotation-popover__badges,
-.df-annotation-popover__actions {
+.df-annotation-popover__badges {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -365,16 +406,22 @@ p.df-review-classes {
   overflow-wrap: anywhere;
 }
 
-.df-annotation-popover__actions {
-  justify-content: flex-end;
+/* FE-041: the class change is the panel's one full-width action. */
+.df-annotation-popover__save.df-button {
+  width: 100%;
 }
 
-/* FE-027: the Box panel with nothing selected — a hint, set like the notes. */
+/* FE-027: the Box panel with nothing selected — a hint, set like the notes.
+   FE-041: inside a dashed frame where the class field will be. */
 .df-annotation-popover__empty {
   margin: var(--size-none);
+  padding: var(--size-sm);
+  border: var(--border-width-default) dashed var(--color-stroke-panel-default);
+  border-radius: var(--radius-sm);
   color: var(--color-text-weak-default);
   font-size: var(--font-size-xs);
   line-height: var(--line-height-standard);
+  text-align: center;
 }
 
 .df-annotation-popover .df-ui-state--inline-error {
