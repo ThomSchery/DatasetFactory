@@ -485,8 +485,26 @@ p.df-review-classes {
 
   .df-review-workspace__preview {
     grid-row: 2 / span 2;
-    /* The picture field is 543 px; the tool row sits under it. */
-    height: calc(var(--review-image-height-md) + var(--element-gap-lg) + var(--field-height));
+    /* The picture field is 543 px; the tool row sits under it. FE-038: this is
+       the least height, not the height - the picture spans the navigator and the
+       left column, so it ends where the Box panel ends (see below). */
+    height: auto;
+    align-self: stretch;
+    min-height: calc(var(--review-image-height-md) + var(--element-gap-lg) + var(--field-height));
+  }
+
+  /* FE-038: the left column is as tall as the picture and the Box panel sits at
+     its foot, so the bottom of the Box panel and the bottom of the zoom tools
+     are one line at every window size. */
+  .df-review-workspace__side-column {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+
+  .df-review-workspace__side-column > .df-review-box {
+    margin-block-start: auto;
+    min-height: var(--review-box-min-height);
   }
 }
 
@@ -494,7 +512,7 @@ p.df-review-classes {
   /* Figma has no Review frame from 992 px; the 768 variant grows with the
      window, and the picture never drops below its 768 height. */
   .df-review-workspace__preview {
-    height: max(
+    min-height: max(
       calc(var(--review-image-height-md) + var(--element-gap-lg) + var(--field-height)),
       calc(100vh - var(--topbar-height) - var(--site-padding) * 6)
     );

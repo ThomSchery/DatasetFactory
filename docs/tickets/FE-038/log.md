@@ -175,3 +175,19 @@ top bar to the window edge, rail to the bottom, no document scroll, wheel
 scrolls the content area (Run + Tesseract keeps its right edge).
 Stale e2e: specs that assert `window.scrollY` / the document scrollbar
 (fe023-shell, visual-qa Space/pan tests) must target `.df-shell__main`.
+
+## Review: Box panel bottom = zoom tools bottom (2026-12-01)
+
+User underlined the bottom of the zoom tool row against the bottom of the Box
+panel: they ended on different lines (Box 892 / tools 862 at 1897x928, and the
+gap changed with the window), because the picture had a window-derived height
+and the left column a content-derived one.
+From 576 px the picture spans the navigator and left-column rows with
+`min-height` (the old height formula) and `align-self: stretch`; the left
+column is a flex column stretched to the same height, and the Box panel has
+`margin-block-start: auto`, so it ends where the tools end.
+The Box panel keeps `--review-box-min-height` (176 px, its filled state), so the
+picture does not change size when a box is selected.
+Checked on the 61-frame run at 1897x928, 1859x881, 1400x900, 1400x640,
+1200x700, 800x700, 2560x1440: Box bottom = tool row bottom, picture height
+unchanged by selecting a box. Build PASS, 1049 tests pass.

@@ -248,6 +248,10 @@
   --upload-height-sm: 300px;
   --upload-height: 320px;
   --preview-aspect-ratio: 16 / 9;
+  /* FE-038: the Box panel of Review keeps the height of its filled state (title,
+     class field, actions), so the picture beside it does not change size when
+     a box is selected. */
+  --review-box-min-height: 176px;
   /* FE-038: the tallest Setup picture that keeps the page inside the window
      beside the panel: the bar, the content margins, the Upload/Profile/Run
      switch (control + its padding + border) and its gap, the picture panel's
