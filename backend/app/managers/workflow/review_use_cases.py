@@ -10,6 +10,7 @@ from backend.app.access.store.repositories.annotations import (
     AnnotationNotFoundError,
     AnnotationRepository,
     CopyPreviousResult,
+    CopyPreviousToPendingResult,
     PreviousFrameClasses,
     ReviewCategoryError,
     ReviewCopyBBoxError,
@@ -185,6 +186,26 @@ class ReviewUseCases:
     ) -> CopyPreviousResult:
         try:
             return self._annotations.copy_previous(
+                frame_id,
+                scope=scope,
+                category_id=category_id,
+                category_ids=category_ids,
+                expected_version=expected_version,
+            )
+        except Exception as exc:
+            raise self._translate(exc) from exc
+
+    def copy_previous_to_pending(
+        self,
+        frame_id: str,
+        *,
+        scope: Literal["game", "character", "category", "categories"],
+        category_id: str | None,
+        category_ids: tuple[str, ...] | None = None,
+        expected_version: int,
+    ) -> CopyPreviousToPendingResult:
+        try:
+            return self._annotations.copy_previous_to_pending(
                 frame_id,
                 scope=scope,
                 category_id=category_id,

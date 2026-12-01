@@ -6,6 +6,7 @@ import type {
   CategoryInput,
   CopyPreviousAnnotationsRequest,
   CopyPreviousAnnotationsResult,
+  CopyPreviousToPendingResult,
   CreateAnnotationRequest,
   CreateExportRequest,
   CreateMaterialRequest,
@@ -343,6 +344,20 @@ export function copyPreviousAnnotations(
 ): Promise<CopyPreviousAnnotationsResult> {
   return apiRequest<CopyPreviousAnnotationsResult>(
     `/frames/${encodeURIComponent(frameId)}/annotations/copy-previous`,
+    { method: "POST", body },
+  );
+}
+
+/**
+ * The previous frame of `frameId` copied onto every pending frame of its run,
+ * replacing their boxes of the same classes. One transaction on the backend.
+ */
+export function copyPreviousToPending(
+  frameId: string,
+  body: CopyPreviousAnnotationsRequest,
+): Promise<CopyPreviousToPendingResult> {
+  return apiRequest<CopyPreviousToPendingResult>(
+    `/frames/${encodeURIComponent(frameId)}/annotations/copy-previous-to-pending`,
     { method: "POST", body },
   );
 }

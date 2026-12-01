@@ -296,6 +296,58 @@ p.df-review-classes {
   width: 100%;
 }
 
+/* "Apply to all pending frames": a native checkbox drawn with the Figma glyph. */
+.df-review-copy__all-pending {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--element-gap-md);
+  min-height: var(--list-row-height);
+  color: var(--color-text-strong-default);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.df-review-copy__all-pending-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: var(--size-none);
+  opacity: 0;
+  cursor: inherit;
+}
+
+.df-review-copy__all-pending:has(.df-review-copy__all-pending-input:focus-visible) .df-icon {
+  border-radius: var(--radius-sm);
+  outline: var(--focus-ring-width) solid var(--color-fill-brand-impeccable);
+}
+
+.df-review-copy__all-pending:has(.df-review-copy__all-pending-input:disabled) {
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+.df-review-copy__all-pending .df-icon {
+  flex: none;
+}
+
+.df-review-copy__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--element-gap-md);
+  margin: var(--size-none);
+  color: var(--color-text-weak-default);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-standard);
+}
+
+.df-review-copy__hint .df-icon {
+  flex: none;
+  width: calc(var(--font-size-xs) * 1.5);
+  height: calc(var(--font-size-xs) * 1.5);
+}
+
 .df-review-copy .df-grouped-options__label {
   overflow-wrap: anywhere;
 }

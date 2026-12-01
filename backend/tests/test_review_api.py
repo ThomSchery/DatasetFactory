@@ -723,6 +723,84 @@ def test_copy_previous_categories_replaces_only_the_listed_classes(
         assert sorted(item.x for item in fresh) == [1, 6]
 
 
+def test_copy_previous_to_pending_repeats_the_source_on_every_pending_frame(
+    composition: CompositionRoot,
+    tmp_path: Path,
+) -> None:
+    seed = _seed_review(composition, tmp_path)
+    target_frame_id, targets = _seed_copy_previous_subset(composition, seed)
+    later_pending_id = str(uuid4())
+    accepted_id = str(uuid4())
+    too_small_id = str(uuid4())
+    with composition.database.session() as session:
+        for frame_id, index, review_status, size in (
+            (later_pending_id, 3, "pending", (100, 50)),
+            (accepted_id, 4, "accepted", (100, 50)),
+            (too_small_id, 5, "pending", (3, 3)),
+        ):
+            session.add(
+                Frame(
+                    id=frame_id,
+                    run_id=seed.run_id,
+                    frame_index=index,
+                    timestamp_ms=index * 1000,
+                    image_relpath=f"runs/{seed.run_id}/frames/{index:08d}.jpg",
+                    stage_status="review_pending",
+                    review_status=review_status,
+                    width=size[0],
+                    height=size[1],
+                    version=1,
+                )
+            )
+
+    app = create_app(composition.settings, composition=composition)
+    with TestClient(app) as client:
+        response = client.post(
+            f"/api/v1/frames/{target_frame_id}/annotations/copy-previous-to-pending",
+            json={
+                "scope": "categories",
+                "category_ids": [seed.category_id],
+                "expected_version": 1,
+            },
+        )
+        assert response.status_code == 200, response.text
+        assert response.json() == {
+            "frames": 2,
+            "copied": 4,
+            "replaced": 1,
+            "skipped": 1,
+            "frame_version": 2,
+        }
+
+    with composition.database.session() as session:
+        replaced = session.get(Annotation, targets["first"])
+        assert replaced is not None and replaced.status == "deleted"
+        later = session.get(Frame, later_pending_id)
+        accepted = session.get(Frame, accepted_id)
+        too_small = session.get(Frame, too_small_id)
+        assert later is not None and later.version == 2
+        assert accepted is not None and accepted.version == 1
+        assert too_small is not None and too_small.version == 1
+
+        def active_on(frame_id: str) -> tuple[Annotation, ...]:
+            return tuple(
+                session.scalars(
+                    select(Annotation).where(
+                        Annotation.frame_id == frame_id,
+                        Annotation.status != "deleted",
+                    )
+                )
+            )
+
+        later_boxes = active_on(later_pending_id)
+        assert sorted(item.x for item in later_boxes) == [1, 6]
+        assert {(item.category_id, item.source) for item in later_boxes} == {
+            (seed.category_id, "manual")
+        }
+        assert active_on(accepted_id) == ()
+        assert active_on(too_small_id) == ()
+
+
 def test_copy_previous_categories_copies_a_multi_class_subset_at_once(
     composition: CompositionRoot,
     tmp_path: Path,

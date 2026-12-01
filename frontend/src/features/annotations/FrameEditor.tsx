@@ -28,6 +28,7 @@ import {
   type RunStatus,
 } from "../../api";
 import { Button } from "../../components/common/Button";
+import { Icon } from "../../components/common/Icon";
 import {
   GroupedOptionList,
   SHORTCUT_SCOPE_ATTRIBUTE,
@@ -384,6 +385,8 @@ function LoadedFrameEditor({
    */
   const [copySelection, setCopySelection] = useState<readonly string[] | null>(null);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
+  // Repeat onto every pending frame of the run rather than this one only.
+  const [copyAllPending, setCopyAllPending] = useState(false);
   /*
    * The annotation the editor labelled by itself, and the class it chose.
    *
@@ -719,12 +722,29 @@ function LoadedFrameEditor({
             : `Copied: ${copied.copied}. Replaced: ${copied.replaced}.`,
         );
       }
+      if (reviewResult.kind === "copied-pending") {
+        const repeated = reviewResult.result;
+        const skippedNote =
+          repeated.skipped === 0
+            ? ""
+            : ` Skipped ${repeated.skipped} frame(s) where a box does not fit.`;
+        setCopyFeedback(
+          repeated.frames === 0
+            ? `Nothing changed.${skippedNote}`
+            : `Repeated on ${repeated.frames} pending frame(s). Copied: ${repeated.copied}. Replaced: ${repeated.replaced}.${skippedNote}`,
+        );
+      }
       await Promise.all([
-        invalidateFor(queryClient, {
-          type: intent.kind === "review" ? "frame-reviewed" : "annotation-changed",
-          frameId: frame.id,
-          runId,
-        }),
+        invalidateFor(
+          queryClient,
+          reviewResult.kind === "copied-pending"
+            ? { type: "pending-frames-annotated", runId }
+            : {
+                type: intent.kind === "review" ? "frame-reviewed" : "annotation-changed",
+                frameId: frame.id,
+                runId,
+              },
+        ),
         ...(intent.kind === "create-category"
           ? [
               invalidateFor(queryClient, {
@@ -923,6 +943,7 @@ function LoadedFrameEditor({
     setActionError(null);
     setCopyFeedback(null);
     mutateWithCurrentSelectionContext({
+      allPending: copyAllPending,
       expectedVersion: frame.version,
       kind: "copy-previous",
       target: copyTarget,
@@ -1349,8 +1370,39 @@ function LoadedFrameEditor({
             </div>
           )}
           {copyOfferedIds.length === 0 ? <p className="df-review-copy__empty">No classes to repeat.</p> : null}
+          <label className="df-review-copy__all-pending">
+            <input
+              checked={copyAllPending}
+              className="df-review-copy__all-pending-input"
+              disabled={!capabilities.canEdit || mutation.isPending}
+              onChange={(event) => {
+                setCopyAllPending(event.target.checked);
+                setCopyFeedback(null);
+              }}
+              type="checkbox"
+            />
+            <Icon name={copyAllPending ? "checkbox-selected" : "checkbox-empty"} />
+            <span>Apply to all pending frames</span>
+          </label>
+          <p className="df-review-copy__hint" id="df-review-copy-hint">
+            <Icon name="info" />
+            <span>
+              {copyAllPending
+                ? `Repeat copies the selected classes from frame ${
+                    previousFrameKnown && hasPreviousFrame
+                      ? String(previousClasses.previous_frame_index)
+                      : "before this one"
+                  } to every pending frame of the run, replacing their boxes of those classes.`
+                : "Repeat copies the selected classes to this frame only. Tick the box to apply them to every pending frame."}
+            </span>
+          </p>
           <Button
-            aria-label="Accept — repeat the previous frame"
+            aria-describedby="df-review-copy-hint"
+            aria-label={
+              copyAllPending
+                ? "Repeat — copy the previous frame to all pending frames"
+                : "Repeat — copy the previous frame"
+            }
             disabled={copyDisabled}
             loading={currentBusyKey === "copy-previous"}
             onClick={copyPrevious}
@@ -1360,7 +1412,7 @@ function LoadedFrameEditor({
                 : "Copies from the previous frame in time, whatever the status filter."
             }
           >
-            Accept
+            Repeat
           </Button>
           <p aria-live="polite" className="df-review-copy__status">
             {copyStatus}

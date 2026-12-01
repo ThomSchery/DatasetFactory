@@ -61,6 +61,7 @@ export type MutationEvent =
   | { type: "run-deleted"; runId: string }
   | { type: "annotation-changed"; frameId: string; runId?: string }
   | { type: "frame-reviewed"; frameId: string; runId?: string }
+  | { type: "pending-frames-annotated"; runId: string }
   | { type: "export-started" }
   | { type: "export-finished"; exportId: string };
 
@@ -106,6 +107,10 @@ function keysFor(event: MutationEvent): readonly (readonly unknown[])[] {
       return event.runId === undefined
         ? [queryKeys.frame(event.frameId), queryKeys.dashboard()]
         : [queryKeys.frame(event.frameId), queryKeys.run(event.runId), queryKeys.dashboard()];
+    case "pending-frames-annotated":
+      // A repeat onto every pending frame touches frames other than the one on
+      // screen, and what their successors would copy, so every frame read goes.
+      return [queryKeys.frames(), queryKeys.run(event.runId)];
     case "export-started":
       return [queryKeys.exports()];
     case "export-finished":

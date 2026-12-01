@@ -1,12 +1,14 @@
 import {
   createAnnotation,
   copyPreviousAnnotations,
+  copyPreviousToPending,
   deleteAnnotation,
   reviewFrame,
   updateAnnotation,
   type Annotation,
   type BBox,
   type CopyPreviousAnnotationsResult,
+  type CopyPreviousToPendingResult,
   type ReviewDecision,
 } from "../../api";
 import type { CopyPreviousTarget } from "./copySelection";
@@ -16,7 +18,13 @@ export type ReviewMutationIntent =
   | { annotationId: string; bbox: BBox; expectedVersion: number; kind: "geometry" }
   | { annotationId: string; expectedVersion: number; kind: "delete" }
   | { bbox: BBox; categoryId: string; expectedVersion: number; kind: "create" }
-  | { expectedVersion: number; kind: "copy-previous"; target: CopyPreviousTarget }
+  | {
+      /** Repeat on every pending frame of the run instead of this frame only. */
+      allPending?: boolean;
+      expectedVersion: number;
+      kind: "copy-previous";
+      target: CopyPreviousTarget;
+    }
   | { decision: ReviewDecision; expectedVersion: number; kind: "review" };
 
 /**
@@ -30,6 +38,7 @@ export type ReviewMutationIntent =
 export type ReviewMutationResult =
   | { annotation: Annotation; kind: "created" }
   | { kind: "copied"; result: CopyPreviousAnnotationsResult }
+  | { kind: "copied-pending"; result: CopyPreviousToPendingResult }
   | { kind: "none" };
 
 /** Shared mutation scope used to serialize every write on one review screen. */
@@ -67,6 +76,15 @@ export async function executeReviewMutation(
       return { annotation, kind: "created" };
     }
     case "copy-previous":
+      if (intent.allPending === true) {
+        return {
+          kind: "copied-pending",
+          result: await copyPreviousToPending(frameId, {
+            ...intent.target,
+            expected_version: intent.expectedVersion,
+          }),
+        };
+      }
       return {
         kind: "copied",
         result: await copyPreviousAnnotations(frameId, {

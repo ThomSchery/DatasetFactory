@@ -98,6 +98,23 @@ class CopyPreviousResult:
 
 
 @dataclass(frozen=True)
+class CopyPreviousToPendingResult:
+    """
+    One source, every pending frame of the run.
+
+    `frames` counts the frames that received the copy, `skipped` the pending
+    frames left alone because a source box does not fit inside them.
+    `frame_version` is the version of the frame the request was sent from.
+    """
+
+    frames: int
+    copied: int
+    replaced: int
+    skipped: int
+    frame_version: int
+
+
+@dataclass(frozen=True)
 class PreviousFrameClass:
     category_id: str
     count: int
@@ -408,6 +425,182 @@ class AnnotationRepository:
                 replaced=len(target_annotations),
                 frame_version=frame.version,
             )
+
+    def copy_previous_to_pending(
+        self,
+        frame_id: str,
+        *,
+        scope: str,
+        category_id: str | None,
+        category_ids: tuple[str, ...] | None = None,
+        expected_version: int,
+    ) -> CopyPreviousToPendingResult:
+        """
+        Repeat the previous frame of `frame_id` onto every pending frame of the run.
+
+        The source is the one the picker shows for `frame_id` (its predecessor in
+        time), so the operator copies exactly the boxes and counts on screen. Each
+        pending, review-ready frame of the run gets those boxes in place of its
+        own boxes of the same classes — the single-frame copy, repeated. The
+        source frame itself is never a target. A frame a source box does not fit
+        is skipped rather than failing the batch. One transaction: all frames
+        change or none do.
+        """
+        with self._database.session() as session:
+            session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+            frame = session.get(Frame, frame_id)
+            if frame is None:
+                raise ReviewFrameNotFoundError
+            run = session.get(PipelineRun, frame.run_id)
+            if run is None:
+                raise ReviewFrameNotFoundError
+            if frame.version != expected_version:
+                raise ReviewVersionConflictError
+            if frame.review_status != "pending":
+                raise ReviewLockedError
+            if frame.stage_status != "review_pending":
+                raise ReviewStageError
+
+            previous = self._previous_frame(session, frame)
+            if previous is None:
+                raise ReviewPreviousFrameError
+
+            category_filter = self._copy_category_filter(
+                session,
+                profile_id=run.profile_id,
+                scope=scope,
+                category_id=category_id,
+                category_ids=category_ids,
+            )
+            source_annotations = tuple(
+                session.scalars(
+                    select(Annotation)
+                    .join(Category, Annotation.category_id == Category.id)
+                    .where(
+                        Annotation.frame_id == previous.id,
+                        Annotation.status != "deleted",
+                        Category.profile_id == run.profile_id,
+                        category_filter,
+                    )
+                    .order_by(Annotation.created_at, Annotation.id)
+                )
+            )
+            if not source_annotations:
+                return CopyPreviousToPendingResult(
+                    frames=0, copied=0, replaced=0, skipped=0, frame_version=frame.version
+                )
+
+            targets = tuple(
+                session.scalars(
+                    select(Frame)
+                    .where(
+                        Frame.run_id == run.id,
+                        Frame.id != previous.id,
+                        Frame.review_status == "pending",
+                        Frame.stage_status == "review_pending",
+                    )
+                    .order_by(Frame.frame_index)
+                )
+            )
+            frames = copied = replaced = skipped = 0
+            for target in targets:
+                fits = all(
+                    source.x >= 0
+                    and source.y >= 0
+                    and source.width > 0
+                    and source.height > 0
+                    and source.x + source.width <= target.width
+                    and source.y + source.height <= target.height
+                    for source in source_annotations
+                )
+                if not fits:
+                    skipped += 1
+                    continue
+                replaced += self._replace_with_copies(
+                    session,
+                    target,
+                    source_annotations,
+                    profile_id=run.profile_id,
+                    category_filter=category_filter,
+                )
+                copied += len(source_annotations)
+                frames += 1
+            if frames:
+                run.review_revision += 1
+            session.flush()
+            return CopyPreviousToPendingResult(
+                frames=frames,
+                copied=copied,
+                replaced=replaced,
+                skipped=skipped,
+                frame_version=frame.version,
+            )
+
+    def _copy_category_filter(
+        self,
+        session: Session,
+        *,
+        profile_id: str,
+        scope: str,
+        category_id: str | None,
+        category_ids: tuple[str, ...] | None,
+    ) -> ColumnElement[bool]:
+        if scope == "category":
+            if category_id is None:
+                raise ReviewCategoryError
+            self._require_allowed_category(session, category_id, profile_id)
+            return Category.id == category_id
+        if scope == "categories":
+            if not category_ids:
+                raise ReviewCategoryError
+            for item in category_ids:
+                self._require_allowed_category(session, item, profile_id)
+            return Category.id.in_(tuple(category_ids))
+        return Category.kind == scope
+
+    @staticmethod
+    def _replace_with_copies(
+        session: Session,
+        target: Frame,
+        sources: tuple[Annotation, ...],
+        *,
+        profile_id: str,
+        category_filter: ColumnElement[bool],
+    ) -> int:
+        existing = tuple(
+            session.scalars(
+                select(Annotation)
+                .join(Category, Annotation.category_id == Category.id)
+                .where(
+                    Annotation.frame_id == target.id,
+                    Annotation.status != "deleted",
+                    Category.profile_id == profile_id,
+                    category_filter,
+                )
+            )
+        )
+        for annotation in existing:
+            annotation.status = "deleted"
+            annotation.version += 1
+        for source in sources:
+            session.add(
+                Annotation(
+                    id=str(uuid4()),
+                    frame_id=target.id,
+                    category_id=source.category_id,
+                    x=source.x,
+                    y=source.y,
+                    width=source.width,
+                    height=source.height,
+                    confidence=None,
+                    source="manual",
+                    observation_id=None,
+                    status="proposed",
+                    version=1,
+                )
+            )
+        target.version += 1
+        return len(existing)
 
     def previous_frame_classes(self, frame_id: str) -> PreviousFrameClasses:
         """

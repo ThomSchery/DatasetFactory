@@ -140,7 +140,7 @@ test("FE-017 pokazuje uporządkowany panel, licznik źródła i klasę przypisan
     await expect(picker.getByRole("checkbox", { name: /^Score/ })).toHaveCount(0);
     // FE-022: the source frame is named in the Accept button's tooltip.
     await expect(
-      copyPanel.getByRole("button", { name: "Accept — repeat the previous frame" }),
+      copyPanel.getByRole("button", { name: "Repeat — copy the previous frame" }),
     ).toHaveAttribute(
       "title",
       "Copies from frame 16 — the previous one in time, whatever the status filter.",

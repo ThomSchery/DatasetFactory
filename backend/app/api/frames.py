@@ -64,6 +64,14 @@ class CopyPreviousAnnotationsResponse(StrictModel):
     frame_version: int
 
 
+class CopyPreviousToPendingResponse(StrictModel):
+    frames: int
+    copied: int
+    replaced: int
+    skipped: int
+    frame_version: int
+
+
 class PreviousFrameClassResponse(StrictModel):
     category_id: str
     count: int
@@ -218,6 +226,29 @@ def create_frames_router(review_provider: ReviewProvider) -> APIRouter:
         except ReviewUseCaseError as error:
             return review_error(request, error)
         return CopyPreviousAnnotationsResponse(**vars(result))
+
+    @router.post(
+        "/{frame_id}/annotations/copy-previous-to-pending",
+        response_model=CopyPreviousToPendingResponse,
+    )
+    def copy_previous_to_pending(
+        frame_id: str,
+        payload: CopyPreviousAnnotationsRequest,
+        request: Request,
+        review: Annotated[ReviewUseCases, Depends(review_provider)],
+    ) -> CopyPreviousToPendingResponse | JSONResponse:
+        """The same copy as `copy-previous`, applied to every pending frame of the run."""
+        try:
+            result = review.copy_previous_to_pending(
+                frame_id,
+                scope=payload.scope,
+                category_id=payload.category_id,
+                category_ids=payload.category_ids,
+                expected_version=payload.expected_version,
+            )
+        except ReviewUseCaseError as error:
+            return review_error(request, error)
+        return CopyPreviousToPendingResponse(**vars(result))
 
     @router.post("/{frame_id}/review", response_model=FrameDetailResponse)
     def review_frame(

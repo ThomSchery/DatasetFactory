@@ -1678,7 +1678,7 @@ describe("annotation review query states", () => {
 
     // `R` carried this copy until FE-015 A3 retired it; the button takes over,
     // reached from the keyboard so the open panel is not dismissed on the way.
-    screen.getByRole("button", { name: "Accept — repeat the previous frame" }).focus();
+    screen.getByRole("button", { name: "Repeat — copy the previous frame" }).focus();
     await user.keyboard("{Enter}");
     await waitFor(() => {
       expect(writes).toHaveLength(2);
@@ -1751,7 +1751,7 @@ describe("annotation review query states", () => {
      * close it by the FE-014 boundary and clear the conflict gate along with
      * it, which is the very thing this regression is here to watch survive.
      */
-    screen.getByRole("button", { name: "Accept — repeat the previous frame" }).focus();
+    screen.getByRole("button", { name: "Repeat — copy the previous frame" }).focus();
     await user.keyboard("{Enter}");
     await waitFor(() => {
       expect(writes).toHaveLength(2);
@@ -2259,7 +2259,7 @@ describe("annotation review query states", () => {
 
     // The button that fires the copy-previous mutation, not the picker that
     // selects what it copies — a real "outside" target, same as `body`.
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Accept — repeat the previous frame" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Repeat — copy the previous frame" }));
 
     await waitFor(() => {
       expect(within(overlay).getByRole("option")).toHaveAttribute(
@@ -2908,7 +2908,7 @@ describe("temporal frame navigation", () => {
       "aria-checked",
       "true",
     );
-    const copyButton = screen.getByRole("button", { name: "Accept — repeat the previous frame" });
+    const copyButton = screen.getByRole("button", { name: "Repeat — copy the previous frame" });
     copyButton.focus();
     // FE-015 A3 retired `R`. The press must reach nothing at all, not even the
     // focused button, so the copy below is the only request in this test.
@@ -2943,7 +2943,7 @@ describe("temporal frame navigation", () => {
         screen.getByRole("checkbox", { name: `${name} 1` }),
       ).toHaveAttribute("aria-checked", "true");
     }
-    await user.click(screen.getByRole("button", { name: "Accept — repeat the previous frame" }));
+    await user.click(screen.getByRole("button", { name: "Repeat — copy the previous frame" }));
 
     await waitFor(() => {
       expect(requests).toContainEqual({ scope: "character", expected_version: 7 });
@@ -2963,7 +2963,7 @@ describe("temporal frame navigation", () => {
       "mixed",
     );
     await user.click(screen.getByRole("checkbox", { name: "7 1" }));
-    await user.click(screen.getByRole("button", { name: "Accept — repeat the previous frame" }));
+    await user.click(screen.getByRole("button", { name: "Repeat — copy the previous frame" }));
 
     await waitFor(() => {
       expect(requests).toEqual([
@@ -3000,7 +3000,7 @@ describe("temporal frame navigation", () => {
 
     await openCopyPicker(user);
     await user.click(await screen.findByRole("checkbox", { name: "Custom" }));
-    expect(screen.getByRole("button", { name: "Accept — repeat the previous frame" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Repeat — copy the previous frame" })).toBeDisabled();
     expect(
       screen.getByText("Select at least one class or a whole group to repeat."),
     ).toBeVisible();
@@ -3043,7 +3043,7 @@ describe("temporal frame navigation", () => {
     expect(
       await screen.findByText("This is the first frame of the run — there is no earlier frame to copy."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Accept — repeat the previous frame" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Repeat — copy the previous frame" })).toBeDisabled();
     // No picker at all: there is nothing to type towards, so an empty list with
     // a "nothing matches" message would be a lie.
     expect(screen.queryByLabelText("Filter classes")).not.toBeInTheDocument();
@@ -3070,7 +3070,7 @@ describe("temporal frame navigation", () => {
         "The previous frame (0) has no annotations — nothing to repeat.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Accept — repeat the previous frame" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Repeat — copy the previous frame" })).toBeDisabled();
     expect(screen.queryByLabelText("Filter classes")).not.toBeInTheDocument();
   });
 
@@ -3105,7 +3105,7 @@ describe("temporal frame navigation", () => {
     // The source frame is named from the backend's answer, not from the
     // filtered frame list this screen happens to hold.
     expect(
-      screen.getByRole("button", { name: "Accept — repeat the previous frame" }),
+      screen.getByRole("button", { name: "Repeat — copy the previous frame" }),
     ).toHaveAttribute(
       "title",
       "Copies from frame 2 — the previous one in time, whatever the status filter.",
@@ -3123,7 +3123,7 @@ describe("temporal frame navigation", () => {
     });
     renderApp(["/annotations/run-1"]);
 
-    await user.click(await screen.findByRole("button", { name: "Accept — repeat the previous frame" }));
+    await user.click(await screen.findByRole("button", { name: "Repeat — copy the previous frame" }));
     expect(
       await screen.findByText(
         "The previous frame no longer has annotations in the selected classes. Nothing changed.",

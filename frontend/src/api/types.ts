@@ -429,6 +429,17 @@ export interface CopyPreviousAnnotationsResult {
   frame_version: number;
 }
 
+/** The same copy repeated on every pending frame of the run. */
+export interface CopyPreviousToPendingResult {
+  /** Pending frames that received the copy. */
+  frames: number;
+  copied: number;
+  replaced: number;
+  /** Pending frames left alone because a source box does not fit inside them. */
+  skipped: number;
+  frame_version: number;
+}
+
 export interface PreviousFrameClass {
   category_id: string;
   count: number;

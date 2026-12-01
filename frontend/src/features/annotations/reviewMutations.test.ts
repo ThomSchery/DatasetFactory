@@ -69,6 +69,22 @@ const cases: Case[] = [
       expected_version: 7,
     },
   },
+  {
+    label: "powtórzenie na wszystkich klatkach Pending",
+    intent: {
+      allPending: true,
+      kind: "copy-previous",
+      target: { category_ids: ["cat-1"], scope: "categories" },
+      expectedVersion: 7,
+    },
+    expectedMethod: "POST",
+    expectedUrl: "/api/v1/frames/frame-1/annotations/copy-previous-to-pending",
+    expectedBody: {
+      scope: "categories",
+      category_ids: ["cat-1"],
+      expected_version: 7,
+    },
+  },
   ...(["accept", "reject", "reopen"] as const).map((decision) => ({
     label: decision,
     intent: { kind: "review" as const, decision, expectedVersion: 7 },
