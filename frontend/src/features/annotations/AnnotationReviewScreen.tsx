@@ -1,10 +1,14 @@
-import { useIsMutating, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 
 import {
   DEFAULT_REVIEW_STATUS_FILTER,
   describeApiError,
+  frameReviewCapabilities,
+  invalidateFor,
+  isApiError,
+  reviewFrame,
   getProfile,
   getRun,
   isTerminalRunStatus,
@@ -27,7 +31,7 @@ const FRAME_PAGE_SIZE = 100;
 async function listFilteredRunFrames(
   runId: string,
   filter: ReviewStatusFilter,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ): Promise<{ items: FrameSummary[]; total: number }> {
   const reviewStatus = reviewStatusQuery(filter);
   const first = await listRunFrames(
@@ -75,7 +79,7 @@ export function AnnotationReviewScreen() {
       </>
     );
   }
-  return <ReviewForRun runId={runId} />;
+  return <ReviewForRun key={runId} runId={runId} />;
 }
 
 function ReviewForRun({ runId }: { runId: string }) {
@@ -93,6 +97,41 @@ function ReviewForRun({ runId }: { runId: string }) {
   const [lastUsedCategoryId, setLastUsedCategoryId] = useState<string | null>(null);
   const previousRunStatus = useRef<{ runId: string; status: RunStatus } | undefined>(undefined);
   const isWriting = useIsMutating({ mutationKey: reviewMutationKey(runId) }) > 0;
+  const [bulkMessage, setBulkMessage] = useState("");
+  const acceptAll = useMutation({
+    mutationKey: reviewMutationKey(runId),
+    mutationFn: async () => {
+      let accepted = 0;
+      let skipped = 0;
+      setBulkMessage("Checking pending frames...");
+      try {
+        // Snapshot all pages before changing membership of the pending list.
+        const { items } = await listFilteredRunFrames(runId, "pending");
+        for (const frame of new Map(items.map((item) => [item.id, item])).values()) {
+          if (!frameReviewCapabilities(frame.stage_status, frame.review_status).canAccept) {
+            skipped++;
+            continue;
+          }
+          try {
+            await reviewFrame(frame.id, { decision: "accept", expected_version: frame.version });
+            accepted++;
+          } catch (error) {
+            if (!isApiError(error) || ![
+              "no_annotations", "bbox_invalid", "category_not_allowed", "version_conflict",
+              "review_locked", "frame_not_reviewable", "frame_not_found",
+            ].includes(error.code)) throw error;
+            skipped++;
+          }
+          setBulkMessage(`Accepting frames... ${accepted} accepted, ${skipped} skipped.`);
+        }
+        setBulkMessage(`Accepted: ${accepted}. Skipped: ${skipped}.`);
+      } catch (error) {
+        setBulkMessage(`Accept all stopped. Accepted: ${accepted}. Skipped: ${skipped}. ${queryErrorMessage(error)}`);
+      } finally {
+        await invalidateFor(queryClient, { type: "frames-reviewed", runId });
+      }
+    },
+  });
   const runQuery = useQuery({
     queryKey: queryKeys.run(runId),
     queryFn: ({ signal }) => getRun(runId, signal),
@@ -283,6 +322,7 @@ function ReviewForRun({ runId }: { runId: string }) {
           frames={framesQuery.data.items}
           key={selectedId}
           lastUsedCategoryId={lastUsedCategoryId}
+          onAcceptAll={() => acceptAll.mutate()}
           onCategoryUsed={setLastUsedCategoryId}
           onFilterChange={(nextFilter) => {
             setFilter(nextFilter);
@@ -299,6 +339,7 @@ function ReviewForRun({ runId }: { runId: string }) {
 
   return (
     <div className="df-review-screen">
+      {bulkMessage && <p className="df-review-note" role="status">{bulkMessage}</p>}
       <div className="df-review-workspace">{framesContent}</div>
     </div>
   );

@@ -62,3 +62,7 @@ which touched the same files.
 ### Empty repeat selection and canvas undo
 
 - [x] Design plan: Repeat Previous starts empty. Place Undo with the existing canvas controls using the circular arrow. Reset view uses a fit-to-frame icon. Reuse Button, Icon and existing toolbar sizing, colors, focus and disabled states.
+
+### Accept all pending frames
+
+- [x] Design plan: use the existing Button beneath the per-frame review decisions. Use the existing note typography for progress and the final accepted and skipped counts. Reuse current panel spacing, colors, button borders, focus and disabled states.

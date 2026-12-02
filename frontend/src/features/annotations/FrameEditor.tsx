@@ -65,6 +65,7 @@ import {
 } from "./reviewMutations";
 
 interface FrameEditorProps {
+  onAcceptAll: () => void;
   counts: FrameCounts;
   disabled: boolean;
   filter: ReviewStatusFilter;
@@ -181,6 +182,7 @@ export function FrameEditor({
   frameId,
   frames,
   lastUsedCategoryId,
+  onAcceptAll,
   onCategoryUsed,
   onFilterChange,
   onSelect,
@@ -247,6 +249,7 @@ export function FrameEditor({
       frameRefreshing={frameQuery.isFetching}
       frames={frames}
       lastUsedCategoryId={lastUsedCategoryId}
+      onAcceptAll={onAcceptAll}
       onCategoryUsed={onCategoryUsed}
       onFilterChange={onFilterChange}
       onSelect={onSelect}
@@ -362,6 +365,7 @@ function LoadedFrameEditor({
   frameRefreshing,
   frames,
   lastUsedCategoryId,
+  onAcceptAll,
   onCategoryUsed,
   onFilterChange,
   onSelect,
@@ -1264,7 +1268,7 @@ function LoadedFrameEditor({
       {capabilities.canReject ? (
         <Button
           aria-label="Reject frame"
-          disabled={mutation.isPending}
+          disabled={disabled || mutation.isPending}
           loading={currentBusyKey === "review:reject"}
           onClick={() => {
             submit({ decision: "reject", expectedVersion: frame.version, kind: "review" });
@@ -1278,7 +1282,7 @@ function LoadedFrameEditor({
           aria-label="Accept frame"
           data-preserve-annotation-preview={unsavedGeometry !== null || undefined}
           disabled={
-            mutation.isPending ||
+            disabled || mutation.isPending ||
             activeAnnotations.length === 0 ||
             unsavedGeometry !== null
           }
@@ -1299,7 +1303,7 @@ function LoadedFrameEditor({
       ) : null}
       {capabilities.canReopen ? (
         <Button
-          disabled={mutation.isPending}
+          disabled={disabled || mutation.isPending}
           loading={currentBusyKey === "review:reopen"}
           onClick={() => {
             submit({ decision: "reopen", expectedVersion: frame.version, kind: "review" });
@@ -1382,6 +1386,14 @@ function LoadedFrameEditor({
             </div>
           ) : null}
           {decisionButtons}
+          <Button
+            data-preserve-annotation-preview="true"
+            disabled={disabled || mutation.isPending || counts.pending === 0 || unsavedGeometry !== null || draftBBox !== null}
+            onClick={onAcceptAll}
+            title="Accept all eligible pending frames in this run"
+          >
+            Accept all
+          </Button>
         </Panel>
 
         <Panel

@@ -2907,6 +2907,34 @@ describe("temporal frame navigation", () => {
     await openRepeatClasses(user);
   }
 
+  it("accepts eligible pending frames in the run and reports skipped frames", async () => {
+    const user = userEvent.setup();
+    const writes: string[] = [];
+    const items = [
+      frameSummaryFixture(),
+      frameSummaryFixture({ id: "empty" }),
+      frameSummaryFixture({ id: "sampling", stage_status: "sampled" }),
+      frameSummaryFixture({ id: "last", version: 9 }),
+    ];
+    reviewApi({
+      frames: framePageFixture({ items, total: items.length }),
+      mutation: (url, init) => {
+        expect(init?.method).toBe("POST");
+        const body = JSON.parse(String(init?.body));
+        expect(body.decision).toBe("accept");
+        writes.push(`${url} v${body.expected_version}`);
+        return url.endsWith("/empty/review")
+          ? { status: 400, body: errorEnvelope("no_annotations") }
+          : { status: 200, body: frameDetailFixture({ review_status: "accepted" }) };
+      },
+    });
+    renderApp(["/annotations/run-1"]);
+    await user.click(await screen.findByRole("button", { name: "Accept all" }));
+    expect(await screen.findByText("Accepted: 2. Skipped: 2.")).toBeVisible();
+    expect(writes).toEqual(items.filter((item) => item.stage_status === "review_pending")
+      .map((item) => `/api/v1/frames/${item.id}/review v${item.version}`));
+  });
+
   it("undoes drawing a saved box from the canvas toolbar", async () => {
     const user = userEvent.setup();
     const writes: string[] = [];

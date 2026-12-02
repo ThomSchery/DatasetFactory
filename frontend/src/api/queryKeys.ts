@@ -60,6 +60,7 @@ export type MutationEvent =
   | { type: "run-transitioned"; runId: string }
   | { type: "run-deleted"; runId: string }
   | { type: "annotation-changed"; frameId: string; runId?: string }
+  | { type: "frames-reviewed"; runId: string }
   | { type: "frame-reviewed"; frameId: string; runId?: string }
   | { type: "pending-frames-annotated"; runId: string }
   | { type: "export-started" }
@@ -101,6 +102,8 @@ function keysFor(event: MutationEvent): readonly (readonly unknown[])[] {
       return event.runId === undefined
         ? [queryKeys.frame(event.frameId)]
         : [queryKeys.frame(event.frameId), queryKeys.run(event.runId)];
+    case "frames-reviewed":
+      return [queryKeys.frames(), queryKeys.run(event.runId), queryKeys.dashboard()];
     case "frame-reviewed":
       // A review decision moves the frame between the three `frame_counts`
       // buckets the dashboard groups by `review_status`.
