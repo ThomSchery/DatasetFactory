@@ -66,7 +66,9 @@ class _Ink:
     glyphs: tuple[BBox, ...]
 
 
-def _ink(intensity: NDArray[np.uint8], threshold: int = 170) -> _Ink:
+def _ink(
+    intensity: NDArray[np.uint8], threshold: int = 170, *, core: int = 205, contrast: int = 48
+) -> _Ink:
     import cv2
     import numpy as np
 
@@ -84,10 +86,22 @@ def _ink(intensity: NDArray[np.uint8], threshold: int = 170) -> _Ink:
         # a bright core and a contrasting surround before treating it as ink.
         surround = intensity[max(0, y - 1) : y + h + 1, max(0, x - 1) : x + w + 1]
         edges = np.concatenate((surround[0], surround[-1], surround[:, 0], surround[:, -1]))
-        if patch.max() < 205 or float(patch.max()) - float(np.median(edges)) < 48:
+        if patch.max() < core or float(patch.max()) - float(np.median(edges)) < contrast:
             continue
         glyphs.append(BBox(x, y, w, h))
     return _Ink(mask, tuple(glyphs))
+
+
+def _text_contrast_inks(image: Image.Image) -> tuple[_Ink, ...]:
+    import cv2
+    import numpy as np
+
+    # Translucent lettering can cross both dark and bright scenery within a word.
+    # Subtract the local background before looking for connected strokes. Try
+    # stronger edges first so a highlight beside a letter does not enlarge it.
+    bright = np.asarray(image.convert("RGB")).min(axis=2)
+    residual = np.asarray(cv2.subtract(bright, cv2.medianBlur(bright, 11)), dtype=np.uint8)
+    return tuple(_ink(residual, level, core=52, contrast=12) for level in (40, 16))
 
 
 def _inks(image: Image.Image) -> tuple[_Ink, ...]:
@@ -144,17 +158,30 @@ def fit_hud_glyphs(
     ):
         inks = _inks(image)
         placed: set[int] = set()
-        for ink in inks:
+        text_lines = {
+            i
+            for i, line in enumerate(lines)
+            if sum(c.char in string.ascii_letters for c in line) >= 3
+        }
+        local_inks = _text_contrast_inks(image) if text_lines else ()
+        for pass_index, ink in enumerate((*local_inks, *inks)):
+            local = pass_index < len(local_inks)
             pending = [index for index, line in enumerate(lines) if line and index not in placed]
             if not pending:
                 break
             for row_lines, glyphs in _rows_for_lines(lines, pending, ink):
+                if local and text_lines.isdisjoint(row_lines):
+                    continue
                 sequence = [
                     (index, position)
                     for index in row_lines
                     for position in range(len(lines[index]))
                 ]
                 matches = _align_row([lines[i][p] for i, p in sequence], glyphs)
+                # Texture also produces local contrast. Trust this pass only when
+                # it accounts for almost the entire OCR row in reading order.
+                if local and sum(m is not None for m in matches) < 0.85 * len(matches):
+                    continue
                 accepted: set[int] = set()
                 for index in row_lines:
                     found = [

@@ -661,3 +661,25 @@ def test_keeps_only_allowed_characters_after_aligning_the_whole_line(tmp_path: P
         ("A", BBox(4, 2, 10, 16)),
         ("B", BBox(34, 2, 10, 16)),
     ]
+
+
+def test_fits_faded_letters_across_a_changing_background(tmp_path: Path) -> None:
+    letters = "YOU"
+    reader = FakeReader(
+        [[(char, 0.97, _box(40 + 48 * i, 40, 88 + 48 * i, 124)) for i, char in enumerate(letters)]]
+    )
+    engine, workspace, _ = _engine(tmp_path, reader)
+    path = _crop(workspace, 48, 28)
+    image = Image.new("RGB", (48, 28))
+    draw = ImageDraw.Draw(image)
+    for x in range(image.width):
+        shade = 20 + 2 * x
+        draw.line((x, 0, x, 27), fill=(shade,) * 3)
+    for i in range(3):
+        left = 4 + 16 * i
+        shade = 106 + 32 * i
+        draw.rectangle((left, 7, left + 7, 19), outline=(shade,) * 3, width=2)
+    image.save(workspace.resolve_relpath(path))
+
+    result = engine.detect_characters(path, letters)
+    assert [r.bbox_local for r in result] == [BBox(3 + 16 * i, 6, 10, 15) for i in range(3)]

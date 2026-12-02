@@ -286,7 +286,7 @@ class RapidOcrEngine:
     def _config_hash(whitelist: str, verified: VerifiedRapidOcr) -> str:
         payload = (
             f"engine=rapidocr;models={verified.models_sha256};upscale={UPSCALE};"
-            f"padding={PADDING};classifier=off;single_char_boxes=on;glyph_fit=line-order-v3;whitelist={whitelist}"
+            f"padding={PADDING};classifier=off;single_char_boxes=on;glyph_fit=line-order-v4;whitelist={whitelist}"
         )
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
