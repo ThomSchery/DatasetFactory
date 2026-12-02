@@ -105,6 +105,11 @@ export function annotationsPath(runId: string): string {
   return `/annotations/${encodeURIComponent(runId)}`;
 }
 
+/** The Exports screen tracking one export (`?export_id=`). */
+export function exportPath(exportId: string): string {
+  return `/exports?export_id=${encodeURIComponent(exportId)}`;
+}
+
 /** Run Setup with a profile already chosen (Profile → Run, FE-022). */
 export function runSetupPath(profileId?: string | null): string {
   return profileId === undefined || profileId === null

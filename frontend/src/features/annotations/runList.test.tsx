@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   errorEnvelope,
+  exportFixture,
   framePageFixture,
   profileFixture,
   runFixture,
@@ -87,6 +88,92 @@ it("opens the existing annotation deep-link for the selected run", async () => {
   expect(
     await screen.findByRole("group", { name: "Frame status filter" }),
   ).toBeInTheDocument();
+});
+
+describe("exporting accepted frames to COCO from the run list", () => {
+  it("keeps the export off until the run has an accepted frame", async () => {
+    stubFetch((url) =>
+      url.includes("/runs?")
+        ? {
+            status: 200,
+            body: { items: [runSummaryFixture()], page: 1, page_size: 20, total: 1 },
+          }
+        : { status: 404, body: {} },
+    );
+
+    renderApp(["/annotations"]);
+
+    const button = await screen.findByRole("button", { name: "Export to COCO, run run-1" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", "Accept at least one frame to export it.");
+  });
+
+  it("starts a COCO export of the run and follows it on the Exports screen", async () => {
+    const user = userEvent.setup();
+    const accepted = runSummaryFixture({
+      review_counts: { pending: 0, accepted: 24, rejected: 1, total: 25 },
+    });
+    const fetchSpy = stubFetch((url, init) => {
+      if (url.endsWith("/api/v1/exports") && init?.method === "POST") {
+        return { status: 202, body: exportFixture() };
+      }
+      if (url.endsWith("/api/v1/exports/export-1")) {
+        return { status: 200, body: exportFixture() };
+      }
+      if (url.endsWith("/runs/run-1")) {
+        return { status: 200, body: runFixture({ id: "run-1", status: "review_ready" }) };
+      }
+      if (url.includes("/runs?")) {
+        return { status: 200, body: { items: [accepted], page: 1, page_size: 20, total: 1 } };
+      }
+      return { status: 404, body: {} };
+    });
+
+    const app = renderApp(["/annotations"]);
+    const button = await screen.findByRole("button", { name: "Export to COCO, run run-1" });
+    expect(button).toHaveAttribute("title", "Export the 24 accepted frames as COCO.");
+    await user.click(button);
+
+    await waitFor(() => {
+      expect(app.router.state.location.pathname).toBe("/exports");
+    });
+    expect(app.router.state.location.search).toBe("?export_id=export-1");
+    const posts = fetchSpy.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(posts).toHaveLength(1);
+    expect(JSON.parse(String(posts[0]?.[1]?.body))).toEqual({ run_id: "run-1", format: "coco" });
+  });
+
+  it("keeps a refused export on the run's card with the reason", async () => {
+    const user = userEvent.setup();
+    stubFetch((url, init) => {
+      if (url.endsWith("/api/v1/exports") && init?.method === "POST") {
+        return { status: 409, body: errorEnvelope("export_running") };
+      }
+      if (url.includes("/runs?")) {
+        return {
+          status: 200,
+          body: {
+            items: [
+              runSummaryFixture({
+                review_counts: { pending: 0, accepted: 24, rejected: 1, total: 25 },
+              }),
+            ],
+            page: 1,
+            page_size: 20,
+            total: 1,
+          },
+        };
+      }
+      return { status: 404, body: {} };
+    });
+
+    const app = renderApp(["/annotations"]);
+    await user.click(await screen.findByRole("button", { name: "Export to COCO, run run-1" }));
+
+    const card = screen.getByText("Quake Champions").closest("li") as HTMLElement;
+    expect(await within(card).findByRole("alert")).toHaveTextContent("Code: export_running.");
+    expect(app.router.state.location.pathname).toBe("/annotations");
+  });
 });
 
 describe("deleting a run (FE-031)", () => {

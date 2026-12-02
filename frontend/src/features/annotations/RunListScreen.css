@@ -26,7 +26,7 @@
   background: var(--color-workspace-row);
 }
 .df-run-list__row:hover { border-color: var(--color-stroke-control-default); }
-.df-run-list__identity span, .df-run-list__review-counts {
+.df-run-list__identity > span, .df-run-list__review-counts {
   color: var(--color-text-weak-default);
   font: var(--font-size-caption)/var(--line-height-standard) var(--font-family-mono);
   overflow-wrap: anywhere;
@@ -41,7 +41,14 @@
 }
 .df-run-list__progress { gap: var(--element-gap-md); }
 .df-run-list__actions > .df-button { flex: 1; min-height: var(--shell-nav-control); }
-.df-run-list__actions .df-run-list__delete { min-height: var(--size-md); color: var(--color-status-error-default); }
+.df-run-list__identity .df-run-list__delete {
+  justify-self: start;
+  min-height: var(--size-md);
+  margin-top: var(--size-xxs);
+  padding-inline: 0;
+  color: var(--color-status-error-default);
+}
+.df-run-list__error { grid-column: 1 / -1; }
 .df-run-list__badges { justify-content: center; }
 .df-run-list__badges .df-status-badge--brand { color: var(--color-icon-strong-default); border-color: var(--color-fill-brand-impeccable); }
 .df-run-list__pagination { justify-content: center; }
@@ -54,6 +61,5 @@
   .df-run-list__actions { min-width: var(--card-actions-width); flex-direction: column; align-items: stretch; }
 }
 
-.df-run-list__actions > .df-run-list__delete { flex: none; }
 .df-run-list__identity strong { font-size: var(--font-size-md); }
 .df-run-list__row .df-ui-state__progress-label { font-size: var(--font-size-xs); }

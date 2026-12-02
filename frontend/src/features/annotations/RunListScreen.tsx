@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import {
+  createExport,
   deleteRun,
   describeApiError,
   describeRunStatus,
@@ -13,7 +14,7 @@ import {
   runListPollInterval,
 } from "../../api";
 import type { RunSummary } from "../../api";
-import { annotationsPath } from "../../app/navigation";
+import { annotationsPath, exportPath } from "../../app/navigation";
 import { Button } from "../../components/common/Button";
 import { DataList } from "../../components/common/DataList";
 import { Dialog } from "../../components/common/Dialog";
@@ -36,19 +37,44 @@ function formatCreatedAt(value: string): string {
   );
 }
 
-function RunRow({ onDelete, run }: { onDelete: (run: RunSummary) => void; run: RunSummary }) {
+interface RunRowProps {
+  exportError: unknown;
+  exportBusy: boolean;
+  exporting: boolean;
+  onDelete: (run: RunSummary) => void;
+  onExport: (run: RunSummary) => void;
+  run: RunSummary;
+}
+
+function RunRow({ exportBusy, exportError, exporting, onDelete, onExport, run }: RunRowProps) {
   const navigate = useNavigate();
   // The backend refuses a processing run (`409 run_in_progress`); the button
   // says so up front for the one status the list can see.
   const processing = isProcessingRunStatus(run.status);
   const status = describeRunStatus(run.status);
   const reviewed = run.review_counts.accepted + run.review_counts.rejected;
+  const accepted = run.review_counts.accepted;
+  // The backend exports only accepted frames and refuses a run without one
+  // (`no_accepted_frames`); the button says so before the request.
+  const exportFailure = exportError === null ? null : describeApiError(exportError);
 
   return (
     <li className="df-run-list__row">
       <div className="df-run-list__identity">
         <strong>{run.profile_name}</strong>
         <span>Run {run.id}</span>
+        <Button
+          aria-label={`Delete run ${run.id}`}
+          disabled={processing}
+          onClick={() => {
+            onDelete(run);
+          }}
+          title={processing ? "Pause or cancel the run before deleting it." : undefined}
+          className="df-run-list__delete"
+          variant="muted"
+        >
+          Delete
+        </Button>
       </div>
 
       <DataList
@@ -91,24 +117,37 @@ function RunRow({ onDelete, run }: { onDelete: (run: RunSummary) => void; run: R
           Open review
         </Button>
         <Button
-          aria-label={`Delete run ${run.id}`}
-          disabled={processing}
+          aria-label={exporting ? undefined : `Export to COCO, run ${run.id}`}
+          disabled={accepted === 0 || exportBusy}
+          loading={exporting}
+          loadingLabel="Starting the export…"
           onClick={() => {
-            onDelete(run);
+            onExport(run);
           }}
-          title={processing ? "Pause or cancel the run before deleting it." : undefined}
-          className="df-run-list__delete"
-          variant="muted"
+          title={
+            accepted === 0
+              ? "Accept at least one frame to export it."
+              : `Export the ${String(accepted)} accepted frames as COCO.`
+          }
+          variant="secondary"
         >
-          Delete
+          Export to COCO
         </Button>
       </div>
+      {exportFailure === null ? null : (
+        <div className="df-run-list__error">
+          <InlineError
+            message={`${exportFailure.message} ${exportFailure.action} Code: ${exportFailure.code}.`}
+          />
+        </div>
+      )}
     </li>
   );
 }
 
 export function RunListScreen() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [pendingDelete, setPendingDelete] = useState<RunSummary | null>(null);
   const query = { page, page_size: PAGE_SIZE };
@@ -133,6 +172,16 @@ export function RunListScreen() {
     },
   });
   const removalError = removal.isError ? describeApiError(removal.error) : null;
+  // Exports the run's accepted frames as COCO and follows the export on the
+  // Exports screen, which tracks it until the manifest is ready.
+  const exporting = useMutation({
+    mutationFn: (run: RunSummary) => createExport({ run_id: run.id, format: "coco" }),
+    onSuccess: async (created) => {
+      await invalidateFor(queryClient, { type: "export-started" });
+      void navigate(exportPath(created.id));
+    },
+  });
+  const exportingRunId = exporting.variables?.id ?? null;
   const openDelete = (run: RunSummary) => {
     removal.reset();
     setPendingDelete(run);
@@ -165,7 +214,19 @@ export function RunListScreen() {
         {runs.isSuccess && runs.data.items.length > 0 ? (
           <ul className="df-run-list__items">
             {runs.data.items.map((run) => (
-              <RunRow key={run.id} onDelete={openDelete} run={run} />
+              <RunRow
+                exportBusy={exporting.isPending}
+                exportError={
+                  exporting.isError && exportingRunId === run.id ? exporting.error : null
+                }
+                exporting={exporting.isPending && exportingRunId === run.id}
+                key={run.id}
+                onDelete={openDelete}
+                onExport={(target) => {
+                  exporting.mutate(target);
+                }}
+                run={run}
+              />
             ))}
           </ul>
         ) : null}
