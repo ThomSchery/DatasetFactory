@@ -45,3 +45,7 @@ Affected UI: Profile picture field (workspace canvas), `RegionOverlay` zoom tool
 - `npm run build`: PASS (existing advisory about a bundle above 500 kB).
 - Browser check (repository Playwright against the running Vite app, read-only; the Traycer browser failed to apply its viewport again): profile source 1920 × 1080. At 1858 × 950 the field is 1458 × 744, the picture 1319 × 742 (was ~850 px wide), and the page fills the window exactly (scroll height = window height); start 69 %, floor 34 %, ceiling 550 %. At 1280 × 800: start 46 %. At 390 × 844: phone field unchanged (279 px), no horizontal overflow. Ctrl-wheel: 28/28 events prevented at every width, including at both limits. No page errors. Screenshots: `profile-1858x950.png`, `profile-390x844.png`.
 - 2026-11-26: committed and pushed to `origin/main` on the user's request, FE-033 files only (FE-032 stays uncommitted in the working tree).
+
+### Middle-button pan at initial fit
+
+- [x] Design plan: use the existing preview surface, middle-button drag and Reset view control. Update pan bounds for a fitted image. Existing layout, typography, color, border, shadow and cursor treatments apply.

@@ -624,7 +624,7 @@ describe("GroupedOptionList — FE-041 picker field", () => {
     render(<SummaryHarness />);
 
     const filter = screen.getByLabelText("Filtruj klasy");
-    expect(filter).toHaveAttribute("placeholder", "Search");
+    expect(filter).toHaveAttribute("placeholder", "Score, Timer");
     expect(screen.queryByRole("button", { name: /Remove .* from the selection/ })).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "Score" })).toBeNull();
 
@@ -632,6 +632,11 @@ describe("GroupedOptionList — FE-041 picker field", () => {
     expect(checkbox("Timer")).toBeVisible();
     expect(screen.queryByRole("checkbox", { name: "Score" })).toBeNull();
     expect(checkbox("Timer").querySelector("mark")).toHaveTextContent("Tim");
+    await user.click(checkbox("Timer"));
+    expect(filter).toHaveValue("");
+    expect(filter).toHaveAttribute("placeholder", "Score");
+    await user.click(checkbox("Score"));
+    expect(filter).toHaveAttribute("placeholder", "Search");
   });
 
   it("clears the typed text, not the selection, with its clear button", async () => {

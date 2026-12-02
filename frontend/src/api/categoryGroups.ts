@@ -4,8 +4,8 @@ import type { Category, CategoryInput } from "./types";
  * How a profile's classes are grouped for a human, in one place.
  *
  * FE-018 B splits the single `ZNAKI` group. `_CHARACTER_CATEGORIES` in the
- * definition engine is `-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ`: ten digits,
- * twenty-six letters, and two characters that are neither. `-` and `/` get a
+ * definition engine is `-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz`: ten digits,
+ * fifty-two letters, and two characters that are neither. `-` and `/` get a
  * group of their own rather than being filed under digits or letters, which
  * would be untrue, or hidden, which would take away classes the operator
  * actually annotates with.
@@ -33,7 +33,7 @@ export const CATEGORY_GROUPS: readonly CategoryGroupDescriptor[] = [
 ];
 
 const DIGIT = /^[0-9]$/;
-const LETTER = /^[A-Z]$/;
+const LETTER = /^[A-Za-z]$/;
 
 /**
  * Which group a class belongs to.

@@ -2,7 +2,7 @@ import type { CategoryInput } from "./types";
 
 /** The exact character alphabet accepted by DatasetDefinitionEngine. */
 export const CHARACTER_CLASS_ALPHABET: readonly string[] = [
-  ..."-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  ..."-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
 ];
 
 const CHARACTER_CLASSES = new Set(CHARACTER_CLASS_ALPHABET);
@@ -14,8 +14,12 @@ const CHARACTER_CLASSES = new Set(CHARACTER_CLASS_ALPHABET);
  * equivalent Unicode table. The backend owns duplicate detection and a 409
  * returns the authoritative existing category to the picker.
  */
-export function categoryNameDuplicateHintKey(value: string): string {
-  return value.trim().toLocaleLowerCase("pl");
+export function categoryNameDuplicateHintKey(
+  value: string,
+  fold = (name: string) => name.toLocaleLowerCase("pl"),
+): string {
+  const name = value.trim();
+  return /^[A-Z]$/.test(name) ? name : fold(name);
 }
 
 export function looksLikeDuplicateCategoryName(
@@ -28,9 +32,7 @@ export function looksLikeDuplicateCategoryName(
 
 /**
  * Turns the filter text into the category contract without asking the operator
- * for a domain detail the name already determines. Lowercase ASCII letters
- * are canonicalised to the uppercase character alphabet; all other names are
- * game-specific categories and keep their casing.
+ * for a domain detail the name already determines. Letters keep the case entered by the operator.
  */
 export function categoryInputFromName(value: string): CategoryInput | null {
   const name = value.trim();
@@ -39,11 +41,8 @@ export function categoryInputFromName(value: string): CategoryInput | null {
     return null;
   }
 
-  // The accepted domain decision is intentionally ASCII-only. Unicode
-  // uppercasing would silently turn ſ into S and ı into I.
-  const canonicalName = /^[a-z]$/.test(name) ? name.toUpperCase() : name;
-  if (codePoints.length === 1 && CHARACTER_CLASSES.has(canonicalName)) {
-    return { kind: "character", name: canonicalName };
+  if (CHARACTER_CLASSES.has(name)) {
+    return { kind: "character", name };
   }
   return { kind: "game", name };
 }

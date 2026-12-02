@@ -153,7 +153,7 @@ test("FE-013 offers manual recovery when the backend names no winner", async ({ 
   const panel = page.getByRole("dialog", { name: /Edit annotation/ });
   const filter = panel.getByRole("combobox", { name: "Class" });
   await filter.fill("s");
-  await panel.getByRole("button", { name: "Create and assign class “S”" }).click();
+  await panel.getByRole("button", { name: "Create and assign class “s”" }).click();
 
   const alert = panel.getByRole("alert");
   await expect(alert).toContainText("A class with this name already exists in the profile.");

@@ -46,3 +46,19 @@ which touched the same files.
 - Browser (`npm run e2e`, ports 5183/8013/8014 because the dev stack holds 5173/8000/8001): FE-039 + FE-040 + new FE-041 specs, 14 passed. FE-041 checks the summary placeholder, filtering with the marked text, the group and option checkboxes in one end column, the clear button, Escape, the scope-named action, Delete in the Box header, `7 current` with the radio mark and `Change class to timer` as a full-width action. Screenshots compared against the mockup.
 - Older specs whose names the rename touched: `fe017-visual-qa` passes after opening the Repeat list; `fe013-conflict-geometry` save-button cases pass after scrolling the action into view before the hit test (the docked Box grows with the page since FE-040, so at 1000 px the taller foot sits below the fold). Two failures are older than this change and left as they are: `fe013` "offers manual recovery when the backend names no winner" expects the `ſ` option visible while the groups start folded (FE-038), and `fe028` "moves the focus ring…" expects the class field focused after selecting a box, which FE-038 stopped doing on purpose.
 - Not touched: backend, `designs/apple-studio`, the unrelated OCR changes in the working tree.
+
+### Review class search correction
+
+- [x] Design plan: reuse the Box and Repeat previous GroupedOptionList fields, group headers and option rows. Filter by class name. Existing layout, typography, colors, borders, shadows and interaction styling apply without token changes.
+
+### Case-sensitive OCR classes
+
+- [x] Design plan: reuse the existing Letters group, profile OCR settings and Review class field. Extend the alphabet and preserve case when creating or selecting a class. Current spacing, typography, colors, borders, shadows and control states apply.
+
+### Repeat Previous selected classes
+
+- [x] Design plan: reuse the search field and group checkboxes. Show the selected class names in the field and the Search prompt for an empty selection. Existing field layout, typography, colors, borders and focus treatment apply.
+
+### Empty repeat selection and canvas undo
+
+- [x] Design plan: Repeat Previous starts empty. Place Undo with the existing canvas controls using the circular arrow. Reset view uses a fit-to-frame icon. Reuse Button, Icon and existing toolbar sizing, colors, focus and disabled states.

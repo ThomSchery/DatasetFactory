@@ -9,7 +9,7 @@ import {
 describe("category names", () => {
   it.each([
     ["8", { kind: "character", name: "8" }],
-    [" a ", { kind: "character", name: "A" }],
+    [" a ", { kind: "character", name: "a" }],
     ["/", { kind: "character", name: "/" }],
     ["Health", { kind: "game", name: "Health" }],
     ["ſ", { kind: "game", name: "ſ" }],
@@ -29,6 +29,7 @@ describe("category names", () => {
   });
 
   it("uses only a browser hint while leaving Unicode casefold to the backend", () => {
+    expect(looksLikeDuplicateCategoryName(["E"], "e")).toBe(false);
     expect(looksLikeDuplicateCategoryName(["Score"], "  sCoRe ")).toBe(true);
     expect(looksLikeDuplicateCategoryName(["ſ"], "s")).toBe(false);
     expect(looksLikeDuplicateCategoryName(["ﬀ"], "ff")).toBe(false);

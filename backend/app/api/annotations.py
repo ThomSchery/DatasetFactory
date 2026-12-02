@@ -99,6 +99,21 @@ def create_annotations_router(review_provider: ReviewProvider) -> APIRouter:
             return review_error(request, error)
         return annotation_response(record)
 
+    @router.post(
+        "/{annotation_id}/restore", status_code=204, response_class=Response, response_model=None
+    )
+    def restore_annotation(
+        annotation_id: str,
+        request: Request,
+        review: Annotated[ReviewUseCases, Depends(review_provider)],
+        expected_version: Annotated[int, Query(ge=1)],
+    ) -> Response | JSONResponse:
+        try:
+            review.restore_annotation(annotation_id, expected_version=expected_version)
+        except ReviewUseCaseError as error:
+            return review_error(request, error)
+        return Response(status_code=204)
+
     @router.delete(
         "/{annotation_id}",
         status_code=204,

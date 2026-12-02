@@ -87,3 +87,15 @@ def test_character_category_allowlist_is_enforced() -> None:
         )
 
     assert error.value.code == "invalid_character_category"
+
+
+def test_profile_preserves_both_cases_in_character_classes_and_region_alphabet() -> None:
+    categories = tuple(CategoryDefinition(name, "character") for name in "eE")
+    region = RegionDefinition(
+        "nick", BBox(0, 0, 100, 50), allowed_chars=("e", "E"), text_layout="line"
+    )
+    profile = DatasetDefinitionEngine().validate_profile(
+        _profile(regions=(region,), categories=categories)
+    )
+    assert profile.categories == categories
+    assert set(profile.regions[0].allowed_chars or ()) == {"e", "E"}

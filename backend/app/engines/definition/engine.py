@@ -12,7 +12,9 @@ if TYPE_CHECKING:
     from backend.app.engines.definition.ocr_mapping import OcrCandidate, OcrMappingResult
 
 CategoryKind = Literal["character", "game"]
-_CHARACTER_CATEGORIES = frozenset("-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+_CHARACTER_CATEGORIES = frozenset(
+    "-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+)
 # How the text sits in a region, in the operator's words and in no engine's: each OCR
 # adapter turns the layout into whatever its engine understands. `auto` leaves the
 # choice to the adapter.
@@ -280,7 +282,7 @@ class DatasetDefinitionEngine:
     def _require_unique(values: Iterable[str], code: str, field: str) -> None:
         seen: set[str] = set()
         for index, value in enumerate(values):
-            normalized = value.casefold()
+            normalized = class_rules.fold_name(value) if field == "categories" else value.casefold()
             if normalized in seen:
                 raise DefinitionValidationError(code, field=field, index=index)
             seen.add(normalized)

@@ -932,6 +932,25 @@ describe("the drawing surface", () => {
     expect(screen.getByLabelText("Canvas zoom")).toHaveTextContent("800%");
   });
 
+  it("pans the initially fitted frame with the middle button and resets its position", async () => {
+    const user = userEvent.setup();
+    const onDraw = vi.fn();
+    renderOverlay({ onDraw });
+    const surface = surfaceElement();
+    layOutSurface(surface, 960);
+    const viewport = layOutViewport(surface, 960);
+    const stage = viewport.querySelector("[data-overlay-zoom-stage]");
+
+    fireEvent.pointerDown(surface, { button: 1, buttons: 4, clientX: 400, clientY: 210, pointerId: 7 });
+    fireEvent.pointerMove(surface, { buttons: 4, clientX: 460, clientY: 180, pointerId: 7 });
+    fireEvent.pointerUp(surface, { button: 1, clientX: 460, clientY: 180, pointerId: 7 });
+    expect(stage).toHaveStyle({ transform: "translate(60px, -30px) scale(1)" });
+    expect(onDraw).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Reset view" }));
+    expect(stage).toHaveStyle({ transform: "translate(0px, 0px) scale(1)" });
+  });
+
   it.each([
     ["middle button", 1, false],
     ["Space plus left button", 0, true],

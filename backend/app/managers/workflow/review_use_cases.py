@@ -139,6 +139,12 @@ class ReviewUseCases:
         except Exception as exc:
             raise self._translate(exc) from exc
 
+    def restore_annotation(self, annotation_id: str, *, expected_version: int) -> None:
+        try:
+            self._annotations.restore(annotation_id, expected_version=expected_version)
+        except Exception as exc:
+            raise self._translate(exc) from exc
+
     def delete_annotation(self, annotation_id: str, *, expected_version: int) -> None:
         try:
             current = self._annotations.frame_for_annotation(annotation_id)

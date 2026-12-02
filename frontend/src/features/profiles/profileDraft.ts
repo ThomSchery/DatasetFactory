@@ -1,4 +1,4 @@
-import { CHARACTER_CLASS_ALPHABET } from "../../api";
+import { categoryNameDuplicateHintKey, CHARACTER_CLASS_ALPHABET } from "../../api";
 import type {
   CategoryKind,
   CreateProfileRequest,
@@ -179,8 +179,8 @@ export function foldName(name: string): string {
 }
 
 export function hasCategoryNamed(draft: ProfileDraft, name: string): boolean {
-  const normalized = foldName(name);
-  return draft.categories.some((category) => foldName(category.name) === normalized);
+  const key = categoryNameDuplicateHintKey(name, foldName);
+  return draft.categories.some((category) => categoryNameDuplicateHintKey(category.name, foldName) === key);
 }
 
 export function hasRegionNamed(

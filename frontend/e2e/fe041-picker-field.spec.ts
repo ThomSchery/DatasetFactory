@@ -39,8 +39,12 @@ test.beforeEach(async ({ page }) => {
 test("Repeat Previous: a summary field that filters, marks at the end, a scoped action", async ({ page }) => {
   const repeat = page.getByRole("region", { name: "Repeat Previous", exact: true });
   const field = repeat.getByLabel("Filter classes", { exact: true });
-  // FE-043: a plain search prompt, groups folded until opened or searched.
   await expect(field).toHaveAttribute("placeholder", "Search");
+  await expect(repeat.getByRole("button", { name: /^Repeat on this frame/ })).toBeDisabled();
+  const undo = page.getByRole("button", { name: "Undo canvas edit" });
+  await expect(undo).toBeDisabled();
+  await expect(undo.locator("svg")).toHaveAttribute("data-icon", "reset");
+  await expect(page.getByRole("button", { name: "Reset view" }).locator("svg")).toHaveAttribute("data-icon", "fit-view");
   await expect(repeat.getByText("from frame", { exact: false })).toBeVisible();
   await expect(repeat.getByRole("button", { name: /^Repeat on this frame/ })).toBeVisible();
   await shoot(page, "repeat-closed");

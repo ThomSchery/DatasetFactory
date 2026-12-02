@@ -216,6 +216,7 @@ const OWN = {
   draw: line("M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 12h6M12 9v6"),
   "zoom-in": line("M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5.2-1.8L21 21M8 11h6M11 8v6"),
   "zoom-out": line("M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5.2-1.8L21 21M8 11h6"),
+  "fit-view": line("M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M7 8h10v8H7z"),
   reset: line("M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"),
   trash: line("M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"),
   close: line("M6 6l12 12M18 6 6 18"),

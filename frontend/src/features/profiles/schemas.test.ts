@@ -169,17 +169,16 @@ describe("per-region OCR configuration", () => {
 
 describe("base classes come from the OCR alphabet", () => {
   it("is exactly `_CHARACTER_CATEGORIES` from the definition engine", () => {
-    expect(CHARACTER_CLASS_ALPHABET.join("")).toBe("-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ");
-    // `-`, `/`, ten digits and twenty-six letters.
-    expect(CHARACTER_CLASS_ALPHABET).toHaveLength(38);
+    expect(CHARACTER_CLASS_ALPHABET.join("")).toBe("-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
+    // `-`, `/`, ten digits and fifty-two letters.
+    expect(CHARACTER_CLASS_ALPHABET).toHaveLength(64);
   });
 
-  it.each(["A", "7", "-", "/"])("accepts %s as a base class", (character) => {
+  it.each(["A", "a", "7", "-", "/"])("accepts %s as a base class", (character) => {
     expect(categorySchema.safeParse({ kind: "character", name: character }).success).toBe(true);
   });
 
   it.each([
-    ["a lowercase letter", "a"],
     ["a whole word", "HP"],
     ["a symbol outside the set", "%"],
   ])("rejects %s — `invalid_character_category`", (_label, name) => {

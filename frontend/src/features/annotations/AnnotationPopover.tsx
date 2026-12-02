@@ -376,6 +376,7 @@ export function AnnotationPopover({
         }
         groups={boxGroups}
         highlightMatches
+        matchGroupNames={false}
         icon="search"
         key={annotation.id}
         label="Profile classes"

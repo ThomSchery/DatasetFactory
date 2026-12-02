@@ -1,3 +1,4 @@
+import { CATEGORY_GROUPS, categoryGroupIdOf } from "../../api/categoryGroups";
 import { Button } from "../../components/common/Button";
 import { GroupedOptionList } from "../../components/common/GroupedOptionList";
 import { Panel } from "../../components/common/Panel";
@@ -24,11 +25,7 @@ export interface OcrSettingsPanelProps {
   disabled?: boolean;
 }
 
-const GROUPS: readonly { id: string; label: string; test: (name: string) => boolean }[] = [
-  { id: "digits", label: "Numbers", test: (name) => /^[0-9]$/.test(name) },
-  { id: "letters", label: "Letters", test: (name) => /^[A-Z]$/.test(name) },
-  { id: "symbols", label: "Symbols", test: (name) => !/^[0-9A-Z]$/.test(name) },
-];
+const GROUPS = CATEGORY_GROUPS.filter((group) => group.id !== "game");
 
 /** FE-038: the layout the region is really read with, never "Automatic". */
 function layoutLabel(layout: string | null): string {
@@ -169,7 +166,7 @@ export function OcrSettingsPanel({
           id: group.id,
           label: group.label,
           options: characters
-            .filter((category) => group.test(category.name))
+            .filter((category) => categoryGroupIdOf(category) === group.id)
             .map((category) => ({ id: category.name, label: category.name })),
         }))}
         initiallyCollapsedGroupIds={GROUPS.map((group) => group.id)}

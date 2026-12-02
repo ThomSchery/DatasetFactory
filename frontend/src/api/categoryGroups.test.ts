@@ -21,7 +21,7 @@ describe("category groups", () => {
   it("places every character of the engine alphabet in exactly one group", () => {
     const placed = CHARACTER_CLASS_ALPHABET.map((name) => categoryGroupIdOf(category(name)));
     expect(placed.filter((id) => id === "digits")).toHaveLength(10);
-    expect(placed.filter((id) => id === "letters")).toHaveLength(26);
+    expect(placed.filter((id) => id === "letters")).toHaveLength(52);
     // `-` and `/` are neither a digit nor a letter, and they are annotated with.
     expect(CHARACTER_CLASS_ALPHABET.filter((name) => categoryGroupIdOf(category(name)) === "symbols"))
       .toEqual(["-", "/"]);

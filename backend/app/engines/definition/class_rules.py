@@ -5,8 +5,7 @@ profile holds and answers what has to change. Persistence reads the snapshot,
 asks, and applies the answer inside its own transaction, so a rule can change —
 the operator already changed two of them — without touching any SQL.
 
-Names are compared the way every profile-scoped uniqueness check compares
-them: stripped and case-folded (`fold_name`).
+Region-to-class comparisons use the same name keys as the class picker.
 """
 
 from __future__ import annotations
@@ -33,8 +32,11 @@ class ClassMove:
 
 
 def fold_name(name: str) -> str:
-    """The one folding the region and class rules use."""
-    return name.strip().casefold()
+    """Keep ASCII character labels distinct when comparing names of classes."""
+    name = name.strip()
+    if len(name) == 1 and "A" <= name <= "Z":
+        return name
+    return name.casefold()
 
 
 def classes_to_remove(

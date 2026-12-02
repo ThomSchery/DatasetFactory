@@ -27,6 +27,7 @@ const categories: Category[] = [
 
 interface PopoverOverrides {
   annotation?: Annotation;
+  categories?: Category[];
   categoryConflict?: CategoryConflictRecovery | null;
   categoryError?: string | null;
   draft?: boolean;
@@ -53,7 +54,7 @@ function renderPopover(overrides: PopoverOverrides = {}) {
       <AnnotationPopover
         annotation={current.annotation ?? annotation}
         busyKey={null}
-        categories={categories}
+        categories={current.categories ?? categories}
         categoryConflict={current.categoryConflict ?? null}
         categoryError={current.categoryError ?? null}
         disabled={false}
@@ -107,8 +108,23 @@ describe("AnnotationPopover", () => {
     expect(screen.getAllByRole("button", { name: /^Expand group / }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("option", { name: "Health" })).toBeNull();
 
-    await user.type(field, "hea");
+    await user.type(field, "E");
     expect(screen.getByRole("option", { name: "Health" })).toBeVisible();
+    // The Numbers group also contains "e", but its class "7" does not.
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+  });
+
+  it.each(["e", "E"])("can assign the exact %s class from case-insensitive results", async (letter) => {
+    const user = userEvent.setup();
+    const { onCategoryChange } = renderPopover({
+      categories: [...categories, ...["e", "E"].map((name) => ({
+        id: `letter-${name}`, kind: "character" as const, name,
+      }))],
+    });
+    await user.type(screen.getByRole("combobox", { name: "Class" }), "e");
+    await user.click(screen.getByRole("option", { name: letter }));
+    await user.click(screen.getByRole("button", { name: /^Change class to/ }));
+    expect(onCategoryChange).toHaveBeenCalledWith(`letter-${letter}`);
   });
 
   it("filters profile classes and saves the active result with Enter", async () => {
@@ -197,14 +213,14 @@ describe("AnnotationPopover", () => {
     });
   });
 
-  it("canonicalises a lowercase character and hides the action for an existing name", async () => {
+  it("preserves a lowercase character and hides the action for an existing name", async () => {
     const user = userEvent.setup();
     renderPopover();
     const field = screen.getByRole("combobox", { name: "Class" });
 
     await user.type(field, "a");
     expect(
-      screen.getByRole("button", { name: "Create and assign class “A”" }),
+      screen.getByRole("button", { name: "Create and assign class “a”" }),
     ).toBeVisible();
 
     await user.clear(field);
@@ -256,7 +272,7 @@ describe("AnnotationPopover", () => {
     await user.type(field, "s");
 
     update({
-      categoryConflict: { kind: "unidentified", rejectedName: "S" },
+      categoryConflict: { kind: "unidentified", rejectedName: "s" },
       categoryError: "A class with this name already exists in the profile.",
     });
 
@@ -281,9 +297,9 @@ describe("AnnotationPopover", () => {
     const { update } = renderPopover();
     const field = screen.getByRole("combobox", { name: "Class" });
     await user.type(field, "s");
-    expect(screen.getByRole("button", { name: "Create and assign class “S”" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Create and assign class “s”" })).toBeVisible();
 
-    update({ categoryConflict: { kind: "unidentified", rejectedName: "S" } });
+    update({ categoryConflict: { kind: "unidentified", rejectedName: "s" } });
     await user.type(field, "s");
 
     // This local test proves the name comparison in the popover. The integration

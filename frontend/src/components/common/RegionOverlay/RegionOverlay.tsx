@@ -63,6 +63,7 @@ export interface RegionOverlayProps {
   fill?: boolean;
   /** Controls placed before the zoom tools in the row under the picture. */
   tools?: ReactNode;
+  onUndo?: (() => void) | null;
   /** Controls placed at the end of the row under the picture, e.g. Run. */
   trailing?: ReactNode;
   imageAlt: string;
@@ -197,22 +198,27 @@ function clampAxis(
   viewport: number,
   base: number,
   offset: number,
+  allowFitPan: boolean,
 ): number {
   const content = base * scale;
   if (content <= viewport) {
-    // Smaller than the box: centred, never dragged off to one side.
+    // During a middle-button drag, keep the image centre within reach.
+    if (allowFitPan) {
+      const centre = offset + content / 2;
+      return rounded(Math.min(viewport - centre, Math.max(-centre, requested)));
+    }
     return rounded((viewport - content) / 2 - offset);
   }
   return rounded(Math.min(-offset, Math.max(viewport - offset - content, requested)));
 }
 
-function clampPan(point: SourcePoint, scale: number, layout: StageLayout): SourcePoint {
+function clampPan(point: SourcePoint, scale: number, layout: StageLayout, allowFitPan = false): SourcePoint {
   if (layout.viewportWidth <= 0 || layout.viewportHeight <= 0) {
     return { x: 0, y: 0 };
   }
   return {
-    x: clampAxis(point.x, scale, layout.viewportWidth, layout.baseWidth, layout.offsetX),
-    y: clampAxis(point.y, scale, layout.viewportHeight, layout.baseHeight, layout.offsetY),
+    x: clampAxis(point.x, scale, layout.viewportWidth, layout.baseWidth, layout.offsetX, allowFitPan),
+    y: clampAxis(point.y, scale, layout.viewportHeight, layout.baseHeight, layout.offsetY, allowFitPan),
   };
 }
 
@@ -329,6 +335,7 @@ export function RegionOverlay({
   shapes = [],
   source,
   tools,
+  onUndo,
   trailing,
 }: RegionOverlayProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -851,6 +858,7 @@ export function RegionOverlay({
           },
           panGesture.originView.scale,
           layout,
+          panGesture.buttonMask === 4,
         );
         updateView({ ...panGesture.originView, ...pan });
       }
@@ -1354,6 +1362,12 @@ export function RegionOverlay({
             >
               <Icon name="arrow-right" />
             </Button>
+            {onUndo !== undefined && (
+              <Button aria-label="Undo canvas edit" disabled={!onUndo} onClick={onUndo ?? undefined}
+                size="sm" title="Undo canvas edit" variant="secondary">
+                <Icon name="reset" />
+              </Button>
+            )}
             <Button
               aria-label="Reset view"
               disabled={view.scale === 1 && view.x === 0 && view.y === 0}
@@ -1362,7 +1376,7 @@ export function RegionOverlay({
               title="Reset view — the whole frame, at most 1:1"
               variant="secondary"
             >
-              <Icon name="reset" />
+              <Icon name="fit-view" />
             </Button>
           </div>
         )}

@@ -399,6 +399,13 @@ export async function deleteAnnotation(
   });
 }
 
+export async function restoreAnnotation(annotationId: string, expectedVersion: number): Promise<void> {
+  await apiRequest<undefined>(`/annotations/${encodeURIComponent(annotationId)}/restore`, {
+    method: "POST",
+    query: { expected_version: expectedVersion },
+  });
+}
+
 // --- exports --------------------------------------------------------------
 
 /** `POST /exports` → `202` */

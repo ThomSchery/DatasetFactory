@@ -253,6 +253,20 @@ class AnnotationRepository:
             session.flush()
             return self._frame_record(session, frame, run)
 
+    def restore(self, annotation_id: str, *, expected_version: int) -> None:
+        with self._database.session() as session:
+            session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+            annotation, frame, run = self._mutation_rows(session, annotation_id)
+            if annotation.version != expected_version:
+                raise ReviewVersionConflictError
+            if frame.review_status != "pending":
+                raise ReviewLockedError
+            if annotation.status != "deleted":
+                raise ReviewTransitionError
+            annotation.status = "proposed"
+            annotation.version += 1
+            run.review_revision += 1
+
     def review_frame(
         self,
         frame_id: str,

@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { categoryNameDuplicateHintKey, CHARACTER_CLASS_ALPHABET } from "../../api/categoryNames";
+
+export { CHARACTER_CLASS_ALPHABET };
 
 /*
  * Client-side validation only (FE-05). It mirrors what `POST /profiles`
@@ -25,10 +28,6 @@ const ABSOLUTE_PATH = /^([a-zA-Z]:[\\/]|\\\\|\/)/;
  * character, so it is chosen from this set rather than typed — a free-text
  * field would let the user write a name the backend can only reject.
  */
-export const CHARACTER_CLASS_ALPHABET: readonly string[] = [
-  ..."-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-];
-
 const CHARACTER_CLASSES = new Set(CHARACTER_CLASS_ALPHABET);
 
 /**
@@ -117,10 +116,12 @@ function caseFold(value: string): string {
 }
 
 /** `_require_unique` compares case-folded names. */
-function hasDuplicateNames(names: readonly string[]): number | null {
+function hasDuplicateNames(names: readonly string[], categoryNames = false): number | null {
   const seen = new Set<string>();
   for (const [index, name] of names.entries()) {
-    const normalized = caseFold(name.trim());
+    const normalized = categoryNames
+      ? categoryNameDuplicateHintKey(name, caseFold)
+      : caseFold(name.trim());
     if (seen.has(normalized)) {
       return index;
     }
@@ -189,7 +190,7 @@ export const profileCreateSchema = z
         path: ["regions"],
       });
     }
-    const duplicateCategory = hasDuplicateNames(profile.categories.map((category) => category.name));
+    const duplicateCategory = hasDuplicateNames(profile.categories.map((category) => category.name), true);
     if (duplicateCategory !== null) {
       ctx.addIssue({
         code: "custom",
@@ -218,5 +219,5 @@ export type ProfileCreateValues = z.input<typeof profileCreateSchema>;
 
 /** True when adding `name` would collide with one already in `existing`. */
 export function isDuplicateName(existing: readonly string[], name: string): boolean {
-  return hasDuplicateNames([...existing, name]) !== null;
+  return hasDuplicateNames([...existing, name], true) !== null;
 }

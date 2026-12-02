@@ -1094,7 +1094,7 @@ describe("annotation review query states", () => {
     const popover = await screen.findByRole("dialog", { name: /Edit annotation/ });
     await user.type(within(popover).getByRole("combobox", { name: "Class" }), "s");
     await user.click(
-      within(popover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).getByRole("button", { name: "Create and assign class “s”" }),
     );
     await within(popover).findByRole("alert");
 
@@ -1108,7 +1108,7 @@ describe("annotation review query states", () => {
     const nextPopover = await screen.findByRole("dialog", { name: /Edit annotation/ });
     await user.type(within(nextPopover).getByRole("combobox", { name: "Class" }), "s");
     expect(
-      within(nextPopover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(nextPopover).getByRole("button", { name: "Create and assign class “s”" }),
     ).toBeInTheDocument();
     expect(writes).toEqual([
       { method: "POST", url: "/api/v1/frames/frame-1/annotations" },
@@ -1146,7 +1146,7 @@ describe("annotation review query states", () => {
     const popover = await screen.findByRole("dialog", { name: /Edit annotation/ });
     await user.type(within(popover).getByRole("combobox", { name: "Class" }), "s");
     await user.click(
-      within(popover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).getByRole("button", { name: "Create and assign class “s”" }),
     );
 
     fireEvent.pointerDown(document.body);
@@ -1171,7 +1171,7 @@ describe("annotation review query states", () => {
     const nextPopover = await screen.findByRole("dialog", { name: /Edit annotation/ });
     await user.type(within(nextPopover).getByRole("combobox", { name: "Class" }), "s");
     expect(
-      within(nextPopover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(nextPopover).getByRole("button", { name: "Create and assign class “s”" }),
     ).toBeInTheDocument();
   });
 
@@ -1200,7 +1200,7 @@ describe("annotation review query states", () => {
     const popover = await screen.findByRole("dialog", { name: /Edit annotation/ });
     await user.type(within(popover).getByRole("combobox", { name: "Class" }), "s");
     await user.click(
-      within(popover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).getByRole("button", { name: "Create and assign class “s”" }),
     );
 
     resolveCategory?.(
@@ -1214,12 +1214,12 @@ describe("annotation review query states", () => {
       "A class with this name already exists in the profile",
     );
     expect(
-      within(popover).queryByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).queryByRole("button", { name: "Create and assign class “s”" }),
     ).not.toBeInTheDocument();
   });
 
   it.each([
-    { existingId: "long-s", existingName: "ſ", proposedName: "S", typed: "s" },
+    { existingId: "long-s", existingName: "ſ", proposedName: "s", typed: "s" },
     { existingId: "ligature-ff", existingName: "ﬀ", proposedName: "ff", typed: "ff" },
   ])(
     "reveals and selects $existingName after the backend rejects $typed as its duplicate",
@@ -1329,7 +1329,7 @@ describe("annotation review query states", () => {
     const popover = screen.getByRole("dialog", { name: "Edit annotation 7" });
     const filter = within(popover).getByRole("combobox", { name: "Class" });
     await user.type(filter, "s");
-    await user.click(within(popover).getByRole("button", { name: "Create and assign class “S”" }));
+    await user.click(within(popover).getByRole("button", { name: "Create and assign class “s”" }));
 
     const alert = await within(popover).findByRole("alert");
     expect(alert).toHaveTextContent("A class with this name already exists in the profile.");
@@ -1393,7 +1393,7 @@ describe("annotation review query states", () => {
     const filter = within(popover).getByRole("combobox", { name: "Class" });
     await user.type(filter, "s");
     await user.click(
-      within(popover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).getByRole("button", { name: "Create and assign class “s”" }),
     );
     await within(popover).findByRole("alert");
     await waitFor(() => {
@@ -1422,7 +1422,7 @@ describe("annotation review query states", () => {
     });
     expect(writes).toEqual([
       {
-        body: { kind: "character", name: "S" },
+        body: { kind: "character", name: "s" },
         method: "POST",
         url: `/api/v1/profiles/${conflictProfile.id}/categories`,
       },
@@ -1446,7 +1446,7 @@ describe("annotation review query states", () => {
     const reopenedFilter = within(reopened).getByRole("combobox", { name: "Class" });
     await user.type(reopenedFilter, "s");
     expect(
-      within(reopened).getByRole("button", { name: "Create and assign class “S”" }),
+      within(reopened).getByRole("button", { name: "Create and assign class “s”" }),
     ).toBeInTheDocument();
   });
 
@@ -1462,7 +1462,7 @@ describe("annotation review query states", () => {
         const body = init?.body === undefined ? undefined : JSON.parse(String(init.body));
         writes.push({ body, method: init?.method ?? "GET", url });
         if (url === `/api/v1/profiles/${conflictProfile.id}/categories`) {
-          return (body as { name?: unknown } | undefined)?.name === "S"
+          return (body as { name?: unknown } | undefined)?.name === "s"
             ? { status: 409, body: errorEnvelope("category_name_exists") }
             : { status: 500, body: errorEnvelope("internal_error") };
         }
@@ -1477,7 +1477,7 @@ describe("annotation review query states", () => {
 
     await user.type(filter, "s");
     await user.click(
-      within(popover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).getByRole("button", { name: "Create and assign class “s”" }),
     );
     await within(popover).findByRole("alert");
     await waitFor(() => {
@@ -1493,7 +1493,7 @@ describe("annotation review query states", () => {
     });
     expect(writes).toEqual([
       {
-        body: { kind: "character", name: "S" },
+        body: { kind: "character", name: "s" },
         method: "POST",
         url: `/api/v1/profiles/${conflictProfile.id}/categories`,
       },
@@ -1508,7 +1508,7 @@ describe("annotation review query states", () => {
     await user.type(filter, "s");
     expect(filter).toHaveValue("s");
     expect(
-      within(popover).queryByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).queryByRole("button", { name: "Create and assign class “s”" }),
     ).not.toBeInTheDocument();
     expect(writes).toHaveLength(2);
   });
@@ -1546,7 +1546,7 @@ describe("annotation review query states", () => {
 
     await user.type(filter, "s");
     await user.click(
-      within(popover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).getByRole("button", { name: "Create and assign class “s”" }),
     );
     await within(popover).findByRole("alert");
     await waitFor(() => {
@@ -1559,7 +1559,7 @@ describe("annotation review query states", () => {
       expect(writes).toHaveLength(2);
     });
     expect(writes[0]).toEqual({
-      body: { kind: "character", name: "S" },
+      body: { kind: "character", name: "s" },
       method: "POST",
       url: `/api/v1/profiles/${conflictProfile.id}/categories`,
     });
@@ -1572,7 +1572,7 @@ describe("annotation review query states", () => {
     await user.type(filter, "s");
     expect(filter).toHaveValue("s");
     expect(
-      within(popover).queryByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).queryByRole("button", { name: "Create and assign class “s”" }),
     ).not.toBeInTheDocument();
     expect(writes).toHaveLength(2);
   });
@@ -1605,7 +1605,7 @@ describe("annotation review query states", () => {
 
     await user.type(filter, "s");
     await user.click(
-      within(popover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).getByRole("button", { name: "Create and assign class “s”" }),
     );
     await within(popover).findByRole("alert");
     await waitFor(() => {
@@ -1618,7 +1618,7 @@ describe("annotation review query states", () => {
       expect(writes).toHaveLength(2);
     });
     expect(writes[0]).toEqual({
-      body: { kind: "character", name: "S" },
+      body: { kind: "character", name: "s" },
       method: "POST",
       url: `/api/v1/profiles/${conflictProfile.id}/categories`,
     });
@@ -1631,7 +1631,7 @@ describe("annotation review query states", () => {
 
     await user.type(filter, "s");
     expect(
-      within(popover).queryByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).queryByRole("button", { name: "Create and assign class “s”" }),
     ).not.toBeInTheDocument();
     expect(writes).toHaveLength(2);
   });
@@ -1667,14 +1667,13 @@ describe("annotation review query states", () => {
 
     // FE-041: the Repeat picker is a field; its list opens on demand.
     await openRepeatClasses(user);
-    await user.click(await screen.findByRole("checkbox", { name: "Custom" }));
     await user.click(screen.getByRole("checkbox", { name: "Numbers" }));
     await user.click(screen.getByRole("button", { name: "Class 7, 1 annotations" }));
     const oldPopover = screen.getByRole("dialog", { name: "Edit annotation 7" });
     const oldFilter = within(oldPopover).getByRole("combobox", { name: "Class" });
     await user.type(oldFilter, "s");
     await user.click(
-      within(oldPopover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(oldPopover).getByRole("button", { name: "Create and assign class “s”" }),
     );
     await within(oldPopover).findByRole("alert");
     await waitFor(() => {
@@ -1701,7 +1700,7 @@ describe("annotation review query states", () => {
     const copiedPopover = screen.getByRole("dialog", { name: "Edit annotation 7" });
     await user.type(within(copiedPopover).getByRole("combobox", { name: "Class" }), "s");
     expect(
-      within(copiedPopover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(copiedPopover).getByRole("button", { name: "Create and assign class “s”" }),
     ).toBeInTheDocument();
     expect(writes).toHaveLength(2);
   });
@@ -1738,12 +1737,14 @@ describe("annotation review query states", () => {
     });
     renderApp(["/annotations/run-1"]);
 
+    await openRepeatClasses(user);
+    await user.click(await screen.findByRole("checkbox", { name: "Custom" }));
     await user.click(await screen.findByRole("button", { name: "Class 7, 1 annotations" }));
     const popover = screen.getByRole("dialog", { name: "Edit annotation 7" });
     const filter = within(popover).getByRole("combobox", { name: "Class" });
     await user.type(filter, "s");
     await user.click(
-      within(popover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).getByRole("button", { name: "Create and assign class “s”" }),
     );
     await within(popover).findByRole("alert");
     await waitFor(() => {
@@ -1770,7 +1771,7 @@ describe("annotation review query states", () => {
 
     await user.type(filter, "s");
     expect(
-      within(popover).queryByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).queryByRole("button", { name: "Create and assign class “s”" }),
     ).not.toBeInTheDocument();
     expect(writes).toHaveLength(2);
   });
@@ -1843,14 +1844,14 @@ describe("annotation review query states", () => {
     const popover = screen.getByRole("dialog", { name: "Edit annotation 7" });
     const filter = within(popover).getByRole("combobox", { name: "Class" });
     await user.type(filter, "s");
-    await user.click(within(popover).getByRole("button", { name: "Create and assign class “S”" }));
+    await user.click(within(popover).getByRole("button", { name: "Create and assign class “s”" }));
     await within(popover).findByRole("alert");
     await waitFor(() => {
       expect(filter).toHaveValue("");
     });
     await user.type(filter, "s");
     expect(
-      within(popover).queryByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).queryByRole("button", { name: "Create and assign class “s”" }),
     ).not.toBeInTheDocument();
   }
 
@@ -1889,7 +1890,7 @@ describe("annotation review query states", () => {
     const reopened = screen.getByRole("dialog", { name: "Edit annotation 7" });
     await user.type(within(reopened).getByRole("combobox", { name: "Class" }), "s");
     expect(
-      within(reopened).getByRole("button", { name: "Create and assign class “S”" }),
+      within(reopened).getByRole("button", { name: "Create and assign class “s”" }),
     ).toBeInTheDocument();
     expect(writes).toEqual([
       { method: "POST", url: "/api/v1/profiles/profile-1/categories" },
@@ -1921,7 +1922,7 @@ describe("annotation review query states", () => {
     const reopened = screen.getByRole("dialog", { name: "Edit annotation 7" });
     await user.type(within(reopened).getByRole("combobox", { name: "Class" }), "s");
     expect(
-      within(reopened).getByRole("button", { name: "Create and assign class “S”" }),
+      within(reopened).getByRole("button", { name: "Create and assign class “s”" }),
     ).toBeInTheDocument();
     expect(writes).toEqual([
       { method: "POST", url: "/api/v1/profiles/profile-1/categories" },
@@ -2015,7 +2016,7 @@ describe("annotation review query states", () => {
       await user.type(filter, name);
       await user.click(
         within(popover).getByRole("button", {
-          name: `Create and assign class “${name === "s" ? "S" : name}”`,
+          name: `Create and assign class “${name}”`,
         }),
       );
       await waitFor(() => {
@@ -2031,7 +2032,7 @@ describe("annotation review query states", () => {
     await user.clear(filter);
     await user.type(filter, "s");
     expect(
-      within(popover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).getByRole("button", { name: "Create and assign class “s”" }),
     ).toBeInTheDocument();
     expect(writes).toHaveLength(2);
   });
@@ -2066,7 +2067,7 @@ describe("annotation review query states", () => {
     let filter = within(popover).getByRole("combobox", { name: "Class" });
     await user.type(filter, "s");
     await user.click(
-      within(popover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).getByRole("button", { name: "Create and assign class “s”" }),
     );
     await within(popover).findByRole("alert");
     await waitFor(() => {
@@ -2090,7 +2091,7 @@ describe("annotation review query states", () => {
     filter = within(popover).getByRole("combobox", { name: "Class" });
     await user.type(filter, "s");
     expect(
-      within(popover).getByRole("button", { name: "Create and assign class “S”" }),
+      within(popover).getByRole("button", { name: "Create and assign class “s”" }),
     ).toBeInTheDocument();
   });
 
@@ -2906,19 +2907,39 @@ describe("temporal frame navigation", () => {
     await openRepeatClasses(user);
   }
 
-  it("ignores R and copies the preselected HUD level from the button instead", async () => {
+  it("undoes drawing a saved box from the canvas toolbar", async () => {
+    const user = userEvent.setup();
+    const writes: string[] = [];
+    reviewApi({
+      mutation: (url, init) => {
+        writes.push(`${init?.method} ${url}`);
+        if (init?.method === "POST") {
+          return { status: 201, body: annotationFixture({ id: "drawn-box", version: 1 }) };
+        }
+        return { status: 204, body: undefined };
+      },
+    });
+    renderApp(["/annotations/run-1"]);
+    const undo = await screen.findByRole("button", { name: "Undo canvas edit" });
+    expect(undo).toBeDisabled();
+    await drawDraft();
+    await waitFor(() => expect(undo).toBeEnabled());
+    await user.click(undo);
+    await waitFor(() => expect(undo).toBeDisabled());
+    expect(writes).toEqual([
+      "POST /api/v1/frames/frame-1/annotations",
+      "DELETE /api/v1/annotations/drawn-box?expected_version=1",
+    ]);
+  });
+
+  it("ignores R and copies the selected HUD level from the button instead", async () => {
     const user = userEvent.setup();
     const requests: unknown[] = [];
     copyApi(requests);
     renderApp(["/annotations/run-1"]);
 
     await openCopyPicker(user);
-    // The default selection is the whole HUD level, and a whole level is still
-    // the scope the backend has always answered.
-    expect(await screen.findByRole("checkbox", { name: "Custom" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    await user.click(await screen.findByRole("checkbox", { name: "Custom" }));
     const copyButton = screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" });
     copyButton.focus();
     // FE-015 A3 retired `R`. The press must reach nothing at all, not even the
@@ -2941,7 +2962,6 @@ describe("temporal frame navigation", () => {
     renderApp(["/annotations/run-1"]);
 
     await openCopyPicker(user);
-    await user.click(await screen.findByRole("checkbox", { name: "Custom" }));
     for (const name of ["Score", "Timer", "health"]) {
       expect(
         screen.getByRole("checkbox", { name: `${name} 1` }),
@@ -2980,7 +3000,7 @@ describe("temporal frame navigation", () => {
       expect(requests).toEqual([
         {
           scope: "categories",
-          category_ids: ["score", "category-1", "category-2"],
+          category_ids: ["timer", "category-1"],
           expected_version: 7,
         },
       ]);
@@ -2993,8 +3013,7 @@ describe("temporal frame navigation", () => {
     copyApi(requests);
     renderApp(["/annotations/run-1"]);
 
-    // FE-041/FE-043: closed, the field is a search prompt; the panel header
-    // names the source frame.
+    // A new frame starts with no selected classes.
     const field = await screen.findByLabelText("Filter classes");
     const panel = screen.getByRole("region", { name: "Repeat Previous" });
     expect(field).toHaveValue("");
@@ -3012,9 +3031,10 @@ describe("temporal frame navigation", () => {
     const list = screen.getByRole("group", {
       name: "Classes of the previous frame and their counts",
     });
-    expect(within(list).getByRole("checkbox", { name: "Custom" })).toHaveAttribute("aria-checked", "true");
+    expect(within(list).getByRole("checkbox", { name: "Custom" })).toHaveAttribute("aria-checked", "false");
     expect(within(list).queryByRole("checkbox", { name: "Timer 1" })).toBeNull();
 
+    await user.click(await screen.findByRole("checkbox", { name: "Custom" }));
     // Typing narrows the list and opens the matching group; the clear button
     // clears the text, not the selection, and the groups fold again.
     await user.type(field, "tim");
@@ -3050,7 +3070,6 @@ describe("temporal frame navigation", () => {
     renderApp(["/annotations/run-1"]);
 
     await openCopyPicker(user);
-    await user.click(await screen.findByRole("checkbox", { name: "Custom" }));
     expect(screen.getByRole("button", { name: "Repeat on this frame — copy the previous frame" })).toBeDisabled();
     expect(
       screen.getByText("Select at least one class or a whole group to repeat."),
@@ -3174,6 +3193,8 @@ describe("temporal frame navigation", () => {
     });
     renderApp(["/annotations/run-1"]);
 
+    await openCopyPicker(user);
+    await user.click(await screen.findByRole("checkbox", { name: "Custom" }));
     await user.click(await screen.findByRole("button", { name: "Repeat on this frame — copy the previous frame" }));
     expect(
       await screen.findByText(

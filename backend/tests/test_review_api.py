@@ -340,6 +340,16 @@ def test_tombstone_preserves_ocr_provenance_and_review_revision(
         assert deleted["status"] == "deleted"
         assert deleted["observation_id"] == seed.observation_id
         assert detail["review_revision"] == 1
+        restore = f"/api/v1/annotations/{seed.annotation_ids[0]}/restore"
+        assert client.post(restore, params={"expected_version": 1}).status_code == 409
+        assert client.post(restore, params={"expected_version": 2}).status_code == 204
+        restored_frame = client.get(f"/api/v1/frames/{seed.frame_id}").json()
+        restored = next(
+            item for item in restored_frame["annotations"] if item["id"] == deleted["id"]
+        )
+        assert restored == {**deleted, "version": 3, "status": "proposed"}
+        assert restored_frame["review_revision"] == 2
+        assert client.post(restore, params={"expected_version": 3}).status_code == 409
     with composition.database.session() as session:
         assert session.get(OcrObservation, seed.observation_id) is not None
 

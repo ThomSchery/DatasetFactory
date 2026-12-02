@@ -117,6 +117,8 @@ function busyKey(intent: EditorMutationIntent | undefined): string | null {
       return `category:${intent.annotationId}`;
     case "geometry":
       return `geometry:${intent.annotationId}`;
+    case "restore":
+      return `restore:${intent.annotationId}`;
     case "delete":
       return `delete:${intent.annotationId}`;
     case "create":
@@ -280,6 +282,7 @@ function successfulMutationClearsCategoryConflict(
       return (
         selectedId === intent.annotationId && geometryPreview?.annotationId !== intent.annotationId
       );
+    case "restore":
     case "copy-previous":
     case "geometry":
     case "review":
@@ -298,7 +301,11 @@ interface SelectionContext {
   epoch: number;
 }
 
+type UndoEdit = Extract<ReviewMutationIntent, { annotationId: string }>;
+
 interface EditorMutationRequest {
+  undo?: boolean;
+  before?: Annotation;
   intent: EditorMutationIntent;
   selectionContext: SelectionContext;
 }
@@ -376,14 +383,8 @@ function LoadedFrameEditor({
   const [categoryConflict, setCategoryConflict] = useState<CategoryConflictRecovery | null>(null);
   const createdCategoryRef = useRef(false);
   const [invalidIds, setInvalidIds] = useState<readonly string[]>([]);
-  /*
-   * `null` is "the operator has not touched the picker", not "nothing is
-   * selected" — the default depends on a query that resolves after mount, and
-   * storing the default into state on arrival would need an effect that then
-   * has to avoid overwriting a real choice. Keeping the two apart makes the
-   * default derived and the choice explicit.
-   */
-  const [copySelection, setCopySelection] = useState<readonly string[] | null>(null);
+  const [undoHistory, setUndoHistory] = useState<UndoEdit[]>([]);
+  const [copySelection, setCopySelection] = useState<readonly string[]>([]);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   // Repeat onto every pending frame of the run rather than this one only.
   const [copyAllPending, setCopyAllPending] = useState(false);
@@ -476,24 +477,10 @@ function LoadedFrameEditor({
     () => previousClassOptionGroups(profile.categories, previousClasses?.classes ?? []),
     [previousClasses?.classes, profile.categories],
   );
-  /*
-   * The HUD level preselected whole, which is the request the panel sent by
-   * default before the picker existed — now intersected with what the source
-   * actually has, so the default cannot itself ask for a class that is not
-   * there.
-   */
-  const copyDefaultSelection = useMemo(() => {
-    const gameIds = new Set(
-      profile.categories
-        .filter((category) => category.kind === "game")
-        .map((category) => category.id),
-    );
-    return copyOfferedIds.filter((id) => gameIds.has(id));
-  }, [copyOfferedIds, profile.categories]);
   const copyEffectiveSelection = useMemo(() => {
     const offered = new Set(copyOfferedIds);
-    return (copySelection ?? copyDefaultSelection).filter((id) => offered.has(id));
-  }, [copyDefaultSelection, copyOfferedIds, copySelection]);
+    return copySelection.filter((id) => offered.has(id));
+  }, [copyOfferedIds, copySelection]);
   // FE-043: the groups start folded, as in Box; a search still opens matches.
   const copyGroupIds = useMemo(() => copyGroups.map((group) => group.id), [copyGroups]);
 
@@ -560,17 +547,13 @@ function LoadedFrameEditor({
       });
       return { assignment, categoryId: category.id, kind: "category-created" };
     },
-    onError: async (error, { intent, selectionContext: mutationSelectionContext }) => {
+    onError: async (error, { intent, undo, selectionContext: mutationSelectionContext }) => {
       if (intent.kind === "copy-previous") {
         setCopyFeedback(null);
       }
       const presentation = describeApiError(error);
       const authoritativeConflict = categoryNameConflictFromError(error);
-      if (
-        intent.kind === "category" ||
-        intent.kind === "create" ||
-        intent.kind === "create-category"
-      ) {
+      if (!undo && (intent.kind === "category" || intent.kind === "create" || intent.kind === "create-category")) {
         setActionError(null);
         if (
           mutationOwnsSelectionContext(mutationSelectionContext, selectionContextRef.current)
@@ -594,6 +577,9 @@ function LoadedFrameEditor({
         );
       }
       if (isVersionConflict(error)) {
+        if (undo && "annotationId" in intent) {
+          setUndoHistory((history) => history.filter((edit) => edit.annotationId !== intent.annotationId));
+        }
         // Explicit stale-frame reload. `invalidateFor` owns the central key map
         // and waits for the active frame/list refetch; no cache value is patched.
         invalidations.push(
@@ -626,8 +612,38 @@ function LoadedFrameEditor({
         );
       }
     },
-    onSuccess: async (data, { intent, selectionContext: mutationSelectionContext }) => {
+    onSuccess: async (data, { intent, undo, before, selectionContext: mutationSelectionContext }) => {
       const reviewResult = data.kind === "category-created" ? data.assignment : data;
+      if (undo && "annotationId" in intent) {
+        setUndoHistory((history) => history.slice(0, -1).map((edit) =>
+          edit.annotationId === intent.annotationId
+            ? { ...edit, expectedVersion: intent.expectedVersion + 1 }
+            : edit,
+        ));
+      } else if (intent.kind === "copy-previous" || intent.kind === "review") {
+        setUndoHistory([]);
+      } else {
+        let inverse: UndoEdit | undefined;
+        if (reviewResult.kind === "created") {
+          inverse = { kind: "delete", annotationId: reviewResult.annotation.id, expectedVersion: reviewResult.annotation.version };
+        } else if (before) {
+          const target = { annotationId: before.id, expectedVersion: before.version + 1 };
+          if (intent.kind === "geometry") inverse = { ...target, kind: "geometry", bbox: toBBox(before) };
+          if (intent.kind === "category" || intent.kind === "create-category") inverse = { ...target, kind: "category", categoryId: before.category_id };
+          if (intent.kind === "delete") inverse = { ...target, kind: "restore" };
+        }
+        if (inverse) {
+          const edit = inverse;
+          setUndoHistory((history) => {
+            const previous = history.filter((entry) => entry.annotationId === edit.annotationId).at(-1);
+            // An intervening external edit breaks the chain for this box.
+            const valid = previous && previous.expectedVersion !== before?.version
+              ? history.filter((entry) => entry.annotationId !== edit.annotationId)
+              : history;
+            return [...valid, edit];
+          });
+        }
+      }
       setActionError(null);
       const ownsSelectionContext = mutationOwnsSelectionContext(
         mutationSelectionContext,
@@ -938,6 +954,33 @@ function LoadedFrameEditor({
     return copyFeedback;
   })();
 
+  const canUndo = !disabled && !editorDisabled &&
+    (draftBBox !== null || geometryPreview !== null || undoHistory.length > 0);
+
+  function closeBoxPanel(): void {
+    setCategoryActionError(null);
+    setCategoryConflict(null);
+    closeSelectionContext();
+    setDraftBBox(null);
+    setSelectedId(null);
+    setGeometryPreview(null);
+  }
+
+  function undoCanvasEdit(): void {
+    if (draftBBox) {
+      closeBoxPanel();
+      return;
+    }
+    if (geometryPreview) {
+      setGeometryPreview(null);
+      return;
+    }
+    const intent = undoHistory.at(-1);
+    if (intent) {
+      mutation.mutate({ intent, undo: true, selectionContext: { ...selectionContextRef.current } });
+    }
+  }
+
   function copyPrevious(): void {
     if (copyDisabled || copyTarget === null) {
       return;
@@ -1042,7 +1085,9 @@ function LoadedFrameEditor({
   }
 
   function mutateWithCurrentSelectionContext(intent: EditorMutationIntent): void {
+    const target = intent.kind === "create-category" ? intent.assignment : intent;
     mutation.mutate({
+      before: "annotationId" in target ? annotationById(target.annotationId) : undefined,
       intent,
       selectionContext: { ...selectionContextRef.current },
     });
@@ -1373,6 +1418,7 @@ function LoadedFrameEditor({
               filterLabel="Filter classes"
               groups={copyGroups}
               highlightMatches
+              matchGroupNames={false}
               icon="search"
               initiallyCollapsedGroupIds={copyGroupIds}
               label={PREVIOUS_CLASS_LIST_LABEL}
@@ -1547,14 +1593,7 @@ function LoadedFrameEditor({
             // filtering away and back cannot restart the same `409` loop.
             setCategoryConflict((current) => (current?.kind === "unidentified" ? current : null));
           }}
-          onClose={() => {
-            setCategoryActionError(null);
-            setCategoryConflict(null);
-            closeSelectionContext();
-            setDraftBBox(null);
-            setSelectedId(null);
-            setGeometryPreview(null);
-          }}
+          onClose={closeBoxPanel}
           onCreateCategory={(category) => {
             if (popoverAnnotation === undefined) {
               return;
@@ -1605,6 +1644,7 @@ function LoadedFrameEditor({
           key={`frame-image-${String(imageAttempt)}`}
           label="Annotation boxes on the frame"
           labelVisibility="active"
+          onUndo={canUndo ? undoCanvasEdit : null}
           onDraw={capabilities.canEdit ? handleDraw : undefined}
           onImageError={() => {
             setImageError(true);

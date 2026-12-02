@@ -93,3 +93,17 @@ def test_slash_is_a_first_class_mapping_category() -> None:
     assert result.rejected == ()
     assert result.annotations[0].category_id == "category-slash"
     assert result.annotations[0].candidate.provenance.quality_gate == "failed"
+
+
+def test_mapping_keeps_lowercase_and_uppercase_letters_distinct() -> None:
+    result = DatasetDefinitionEngine().map_ocr_candidates(
+        (_candidate("e", BBox(0, 0, 8, 8)), _candidate("E", BBox(8, 0, 8, 8))),
+        region_bbox=BBox(0, 0, 16, 8),
+        crop_width=16,
+        crop_height=8,
+        frame_width=16,
+        frame_height=8,
+        category_ids={"E": "upper", "e": "lower"},
+    )
+    assert result.rejected == ()
+    assert [box.category_id for box in result.annotations] == ["lower", "upper"]

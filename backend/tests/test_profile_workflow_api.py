@@ -942,7 +942,7 @@ def test_category_rename_rejects_stale_profile_version(
     ("payload", "expected_code"),
     (
         ({"name": "score", "kind": "icon"}, "validation_error"),
-        ({"name": "a", "kind": "character"}, "invalid_character_category"),
+        ({"name": "!", "kind": "character"}, "invalid_character_category"),
     ),
 )
 def test_added_category_rejects_invalid_kind_or_character(

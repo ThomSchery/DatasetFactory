@@ -21,7 +21,7 @@ from backend.app.access.store.models import (
     ReferenceAsset,
     utc_now,
 )
-from backend.app.engines.definition import ClassMove, ClassSnapshot
+from backend.app.engines.definition import ClassMove, ClassSnapshot, fold_name
 
 # The statuses whose work still reads the profile definition: a queued run may
 # start, and paused, failed and cancelled runs may all resume. Only `completed`
@@ -1104,14 +1104,14 @@ class ProfileRepository:
         exclude_id: str | None = None,
     ) -> Category | None:
         """The single profile-scoped uniqueness rule shared by create and rename."""
-        normalized_name = name.strip().casefold()
+        normalized_name = fold_name(name)
         return next(
             (
                 category
                 for category in session.scalars(
                     select(Category).where(Category.profile_id == profile_id)
                 )
-                if category.id != exclude_id and category.name.strip().casefold() == normalized_name
+                if category.id != exclude_id and fold_name(category.name) == normalized_name
             ),
             None,
         )

@@ -1227,3 +1227,24 @@ def test_latest_export_is_nullable_and_breaks_created_at_ties_by_id(
         detail = client.get("/api/v1/exports/00000000-0000-0000-0000-00000000000a")
         assert detail.status_code == 200
         assert detail.json()["id"].endswith("a")
+
+
+@pytest.mark.parametrize("roboflow", [False, True])
+def test_export_preserves_character_case(roboflow: bool) -> None:
+    engine = CocoExportEngine()
+    build = engine.build_roboflow if roboflow else engine.build
+    document = json.loads(
+        build(
+            images=(CocoImageInput("frame", 0, "frame.png", 20, 10),),
+            categories=(CocoCategoryInput("upper", 0, "E"), CocoCategoryInput("lower", 1, "e")),
+            annotations=(
+                CocoAnnotationInput("first", "frame", "lower", 0, 0, 10, 10),
+                CocoAnnotationInput("second", "frame", "upper", 10, 0, 10, 10),
+            ),
+        )
+    )
+    names = {category["id"]: category["name"] for category in document["categories"]}
+    assert {box["bbox"][0]: names[box["category_id"]] for box in document["annotations"]} == {
+        0: "e",
+        10: "E",
+    }

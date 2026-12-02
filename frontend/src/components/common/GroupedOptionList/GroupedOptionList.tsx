@@ -78,6 +78,8 @@ export interface GroupedOptionListProps {
   filterAction?: ReactNode;
   /** Label of the filter control; it is this component's own text input. */
   filterLabel: string;
+  /** Include all options when their group name matches the query. */
+  matchGroupNames?: boolean;
   /** FE-041: the typed text is marked inside every matching option label. */
   highlightMatches?: boolean;
   /** 24 px glyph at the start of the control (Figma `search-profile`). */
@@ -95,7 +97,7 @@ export interface GroupedOptionListProps {
    * list — no tag per chosen option (the group and option marks carry the
    * selection), `placeholder` fills it when empty, the clear button clears the
    * typed text and not the selection, `Escape` or focus leaving closes the
-   * list. FE-043 replaced the selection summary with a plain search prompt.
+   * list. Selected names fill the empty filter when classes are checked.
    */
   searchField?: boolean;
   /** Text in the empty filter; defaults to `filterLabel`. A single choice
@@ -165,7 +167,8 @@ function visibleGroups(
   groups: readonly GroupedOptionGroup[],
   query: string,
   collapsed: ReadonlySet<string>,
-  keepEmpty = false,
+  keepEmpty: boolean,
+  matchGroupNames: boolean,
 ): readonly VisibleGroup[] {
   const needle = normalize(query);
   const filtering = needle !== "";
@@ -174,7 +177,7 @@ function visibleGroups(
       // A group whose own name matches keeps all of its options: filtering by
       // "Litery" is a request for the group, not for a class called "Litery".
       const options =
-        !filtering || normalize(group.label).includes(needle)
+        !filtering || (matchGroupNames && normalize(group.label).includes(needle))
           ? group.options
           : group.options.filter(
               (option) =>
@@ -226,6 +229,7 @@ export function GroupedOptionList({
   exemptFromOutsideClick,
   filterAction,
   filterLabel,
+  matchGroupNames = true,
   filterMaxCodePoints,
   filterMaxLength,
   filterValue,
@@ -276,8 +280,8 @@ export function GroupedOptionList({
   const query = combobox && !editing ? "" : filterValue ?? uncontrolledQuery;
   const filtering = normalize(query) !== "";
   const shown = useMemo(
-    () => visibleGroups(groups, query, collapsedIds, inline),
-    [collapsedIds, groups, inline, query],
+    () => visibleGroups(groups, query, collapsedIds, inline, matchGroupNames),
+    [collapsedIds, groups, inline, matchGroupNames, query],
   );
   const rows = useMemo(() => {
     const collected: Row[] = [];
@@ -324,6 +328,7 @@ export function GroupedOptionList({
       }),
     [optionsById, selectedIds],
   );
+  const selectionSummary = searchOnly ? selectedOptions.map((option) => option.label).join(", ") : "";
   const rowIndexById = useMemo(
     () => new Map(rows.map((row, index) => [row.id, index])),
     [rows],
@@ -455,6 +460,7 @@ export function GroupedOptionList({
     }
     const next = row.kind === "group" ? toggleGroup(row) : toggleOption(row.option.id);
     onChange(next);
+    if (searchOnly && query) clearQuery();
     if (combobox && onConfirm === undefined) {
       setEditing(false);
       setUncontrolledQuery("");
@@ -746,7 +752,8 @@ export function GroupedOptionList({
               setOpen(true);
             }}
             onKeyDown={handleFilterKeyDown}
-            placeholder={placeholder ?? filterLabel}
+            placeholder={selectionSummary || (placeholder ?? filterLabel)}
+            title={selectionSummary || undefined}
             ref={filterRef}
             value={
               combobox && !editing

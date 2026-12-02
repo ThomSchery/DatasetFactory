@@ -3,6 +3,7 @@ import {
   copyPreviousAnnotations,
   copyPreviousToPending,
   deleteAnnotation,
+  restoreAnnotation,
   reviewFrame,
   updateAnnotation,
   type Annotation,
@@ -17,6 +18,7 @@ export type ReviewMutationIntent =
   | { annotationId: string; categoryId: string; expectedVersion: number; kind: "category" }
   | { annotationId: string; bbox: BBox; expectedVersion: number; kind: "geometry" }
   | { annotationId: string; expectedVersion: number; kind: "delete" }
+  | { annotationId: string; expectedVersion: number; kind: "restore" }
   | { bbox: BBox; categoryId: string; expectedVersion: number; kind: "create" }
   | {
       /** Repeat on every pending frame of the run instead of this frame only. */
@@ -63,6 +65,9 @@ export async function executeReviewMutation(
         bbox: intent.bbox,
         expected_version: intent.expectedVersion,
       });
+      return { kind: "none" };
+    case "restore":
+      await restoreAnnotation(intent.annotationId, intent.expectedVersion);
       return { kind: "none" };
     case "delete":
       await deleteAnnotation(intent.annotationId, intent.expectedVersion);
