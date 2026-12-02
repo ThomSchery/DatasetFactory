@@ -18,6 +18,7 @@ import { annotationsPath, exportPath } from "../../app/navigation";
 import { Button } from "../../components/common/Button";
 import { DataList } from "../../components/common/DataList";
 import { Dialog } from "../../components/common/Dialog";
+import { Icon } from "../../components/common/Icon";
 import { Panel } from "../../components/common/Panel";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import {
@@ -71,9 +72,10 @@ function RunRow({ exportBusy, exportError, exporting, onDelete, onExport, run }:
           }}
           title={processing ? "Pause or cancel the run before deleting it." : undefined}
           className="df-run-list__delete"
-          variant="muted"
+          variant="secondary"
         >
-          Delete
+          <Icon name="trash" />
+          <span>Delete</span>
         </Button>
       </div>
 

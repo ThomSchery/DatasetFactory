@@ -41,11 +41,24 @@
 }
 .df-run-list__progress { gap: var(--element-gap-md); }
 .df-run-list__actions > .df-button { flex: 1; min-height: var(--shell-nav-control); }
+/* Delete: the card's outlined button with a red label; under the pointer the
+   outline and fill turn to the error colours instead of the neutral hover. */
 .df-run-list__identity .df-run-list__delete {
   justify-self: start;
-  min-height: var(--size-md);
-  margin-top: var(--size-xxs);
-  padding-inline: 0;
+  min-height: var(--shell-nav-control);
+  margin-top: var(--size-xs);
+  color: var(--color-status-error-default);
+}
+.df-run-list__identity .df-run-list__delete .df-icon,
+.df-run-list__identity .df-run-list__delete:hover:not(:disabled) .df-icon {
+  width: var(--size-sm);
+  height: var(--size-sm);
+  color: currentcolor;
+}
+.df-run-list__identity .df-run-list__delete:hover:not(:disabled),
+.df-run-list__identity .df-run-list__delete:active:not(:disabled) {
+  border-color: var(--color-status-error-default);
+  background: var(--color-status-error-soft);
   color: var(--color-status-error-default);
 }
 .df-run-list__error { grid-column: 1 / -1; }
