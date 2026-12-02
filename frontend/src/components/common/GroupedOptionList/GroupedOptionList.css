@@ -440,7 +440,13 @@
   font-size: var(--font-size-caption);
 }
 
-:is(.df-profile-workspace__profile-panel, .df-run-setup__form) .df-grouped-options__control:not(:focus-within):not(:hover) {
-  border-color: var(--color-workspace-outline);
-  background: var(--color-workspace-row);
+/*
+ * FE-045: the search fields of Setup (profile search) and Run Setup (Source
+ * file, Profile) carry the Review picker frame (FE-041…FE-044). At rest they
+ * keep the field's own control outline on the page surface — the darker
+ * workspace outline FE-036 gave them is gone — and the focus ring is drawn
+ * inside the border, so the focused field is one frame with the same corners.
+ */
+:is(.df-profile-workspace__profile-panel, .df-run-setup__form) .df-grouped-options__control:focus-within {
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
