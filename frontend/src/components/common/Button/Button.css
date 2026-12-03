@@ -60,6 +60,20 @@
   color: var(--color-text-weak-default);
 }
 
+/* FE-049: a "Back to …" button always rests on the hover fill (user
+   2026-12-03), so it reads as a button without an outline. Its own hover
+   adds the control outline every other button carries; pressed uses the
+   shared pressed fill. */
+.df-button--back {
+  border-color: var(--color-surface-transparent);
+  background: var(--color-surface-neutral-raised);
+  color: var(--color-text-strong-default);
+}
+
+.df-button--back:hover:not(:disabled) {
+  border-color: var(--color-stroke-control-default);
+}
+
 /* FE-025: Save profile once the draft differs (Figma note: "the colour
    changes"). No white fill: `surface/panel-selected` with `text/primary`, and
    the control outline that already clears 3:1 against the panel. */

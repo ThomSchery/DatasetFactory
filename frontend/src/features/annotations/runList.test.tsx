@@ -351,5 +351,12 @@ describe("FE-048 viewing the exports already made", () => {
     expect(app.router.state.location.search).toBe("?run_id=run-2&view=new");
     await user.click(screen.getByRole("button", { name: "Back to exports" }));
     expect(await screen.findByRole("region", { name: "Exports of this run" })).toBeVisible();
+
+    // FE-049: the history page leads back to the run list.
+    await user.click(screen.getByRole("button", { name: "Back to runs" }));
+    await waitFor(() => {
+      expect(app.router.state.location.pathname).toBe("/annotations");
+    });
+    expect(await screen.findByText("Arena")).toBeVisible();
   });
 });

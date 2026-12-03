@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import {
   canCompleteExportedRun,
@@ -184,6 +184,7 @@ function ExportStatusPanel({
 
 export function ExportsScreen() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const selectedRunId = searchParams.get("run_id") || null;
   const startingFresh = searchParams.get("view") === "new";
   const [format, setFormat] = useState<ExportFormat>("coco");
@@ -283,14 +284,23 @@ export function ExportsScreen() {
   }
 
   if (!hasExportLocator && selectedRunId !== null && !startingFresh) {
-    return <ExportHistoryPanel run={run}
-      onShow={(id) => setSearchParams({ export_id: id })}
-      onConfigure={() => {
-        createMutation.reset();
-        setFormError(null);
-        setSearchParams({ run_id: run.id, view: "new" });
-      }}
-    />;
+    return (
+      <div className="df-exports df-exports--history">
+        <div className="df-exports__back">
+          <Button variant="back" size="sm" onClick={() => void navigate("/annotations")}>
+            Back to runs
+          </Button>
+        </div>
+        <ExportHistoryPanel run={run}
+          onShow={(id) => setSearchParams({ export_id: id })}
+          onConfigure={() => {
+            createMutation.reset();
+            setFormError(null);
+            setSearchParams({ run_id: run.id, view: "new" });
+          }}
+        />
+      </div>
+    );
   }
 
   if (!hasExportLocator && !startingFresh && latestExportQuery.isError) {
@@ -343,7 +353,7 @@ export function ExportsScreen() {
   return (
     <div className={hasExportLocator ? "df-exports df-exports--overview" : "df-exports"}>
       <div className="df-exports__back">
-        <Button variant="muted" size="sm" onClick={() => setSearchParams({ run_id: run.id })}>
+        <Button variant="back" size="sm" onClick={() => setSearchParams({ run_id: run.id })}>
           Back to exports
         </Button>
       </div>

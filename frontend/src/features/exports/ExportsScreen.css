@@ -180,6 +180,7 @@
 
 /* FE-048: the run's export history, full width under the result. */
 .df-exports--overview > .df-panel.df-export-history:last-child { grid-column: 1 / -1; }
+.df-exports--history > .df-panel.df-export-history { grid-column: 1 / -1; }
 .df-export-history__items { display: grid; gap: var(--size-none); margin: 0; padding: 0; list-style: none; }
 .df-export-history__item {
   display: grid;
