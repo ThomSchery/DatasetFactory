@@ -15,6 +15,7 @@ import {
 import type { CreateExportRequest, Export, ExportFormat, PipelineRun } from "../../api";
 import { Button } from "../../components/common/Button";
 import { DataList } from "../../components/common/DataList";
+import { Icon } from "../../components/common/Icon";
 import { Notice } from "../../components/common/Notice";
 import { Panel } from "../../components/common/Panel";
 import { SelectField } from "../../components/common/SelectField";
@@ -22,7 +23,9 @@ import { StatusBadge } from "../../components/common/StatusBadge";
 import { TextField } from "../../components/common/TextField";
 import { Empty, FatalError, InlineError, Loading } from "../../components/common/UiStates";
 import { useDashboard } from "../dashboard/dashboardQuery";
+import { ExportHistoryPanel } from "./ExportHistoryPanel";
 import { ExportManifestPanel } from "./ExportManifestPanel";
+import { formatExportedAt } from "./exportPresentation";
 import { useLatestExport, useTrackedExport, useTrackedRun } from "./exportQueries";
 import { useCompleteRun, useCreateExport } from "./useExportActions";
 import "./ExportsScreen.css";
@@ -61,7 +64,6 @@ interface ExportStatusPanelProps {
   completeError: unknown;
   completing: boolean;
   onComplete: () => void;
-  onNewExport: () => void;
   run: PipelineRun;
 }
 
@@ -71,7 +73,6 @@ function ExportStatusPanel({
   completeError,
   completing,
   onComplete,
-  onNewExport,
   run,
 }: ExportStatusPanelProps) {
   const presentation = describeExportStatus(activeExport.status);
@@ -81,19 +82,86 @@ function ExportStatusPanel({
     ? describeErrorCode(activeExport.error_code)
     : null;
 
+  const runStatus = describeRunStatus(run.status);
+  const manifest = isCompletedExportStatus(activeExport.status) ? activeExport.manifest : null;
+  const sources = manifest?.annotation_sources;
+
+  /*
+   * FE-046 (Option A, "podsumowanie na górze"): the export, its source run and
+   * the actions in one header; the four numbers that matter as tiles; the
+   * snapshot rule as one line. Files and sources follow in their own panels.
+   */
   return (
     <Panel
       aside={<StatusBadge srLabel="Export status:" tone={presentation.tone}>{presentation.label}</StatusBadge>}
+      className="df-export-hero"
       title="Current export"
     >
       <div className="df-exports__status">
-        <DataList
-          items={[
-            { label: "Export id", value: <code className="df-exports__path">{activeExport.id}</code> },
-            { label: "Input revision", value: activeExport.input_revision },
-          ]}
-          layout="columns"
-        />
+        <div className="df-export-hero__head">
+          <div className="df-export-hero__identity">
+            <p className="df-export-hero__title">Revision {activeExport.input_revision}</p>
+            <section aria-label="Export source" className="df-export-hero__source">
+              <StatusBadge srLabel="Run status:" tone={runStatus.tone}>
+                {runStatus.label}
+              </StatusBadge>
+              <span>
+                Run <code className="df-exports__path">{run.id}</code>
+              </span>
+              <span>
+                Export <code className="df-exports__path">{activeExport.id}</code>
+              </span>
+              <span>CAS version {run.version}</span>
+            </section>
+          </div>
+          <div className="df-exports__actions">
+            {canComplete ? (
+              <Button
+                disabled={busy}
+                loading={completing}
+                loadingLabel="Closing the run…"
+                onClick={onComplete}
+              >
+                Close run
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="df-export-hero__facts">
+          <DataList
+            items={[
+              {
+                label: "Frames finished",
+                value: (
+                  <>
+                    {run.completed_frames} <small>/ {run.total_frames}</small>
+                  </>
+                ),
+              },
+              { label: "Input revision", value: activeExport.input_revision },
+              {
+                label: "Annotations",
+                value: sources === undefined ? "—" : sources.ocr + sources.manual,
+              },
+              {
+                label: "Exported at",
+                value: manifest === null ? "—" : formatExportedAt(manifest.exported_at),
+              },
+            ]}
+            layout="columns"
+          />
+        </div>
+
+        {manifest === null ? null : (
+          <p className="df-export-hero__snapshot">
+            <Icon name="info" />
+            <span>
+              <strong>Immutable snapshot of revision {activeExport.input_revision}.</strong> A later
+              frame change does not update it — the current state needs a new export.
+            </span>
+          </p>
+        )}
 
         {terminalFailure === null ? null : (
           <Notice title={terminalFailure.message} tone="error">
@@ -109,28 +177,6 @@ function ExportStatusPanel({
         ) : null}
 
         {completeError === null ? null : actionError(completeError)}
-
-        <div className="df-exports__actions">
-          {isCompletedExportStatus(activeExport.status) || isFailedExportStatus(activeExport.status) ? (
-            <Button
-              disabled={busy || runClosed}
-              onClick={onNewExport}
-              variant="secondary"
-            >
-              Configure a new export
-            </Button>
-          ) : null}
-          {canComplete ? (
-            <Button
-              disabled={busy}
-              loading={completing}
-              loadingLabel="Closing the run…"
-              onClick={onComplete}
-            >
-              Close run
-            </Button>
-          ) : null}
-        </div>
       </div>
     </Panel>
   );
@@ -138,7 +184,8 @@ function ExportStatusPanel({
 
 export function ExportsScreen() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [startingFresh, setStartingFresh] = useState(false);
+  const selectedRunId = searchParams.get("run_id") || null;
+  const startingFresh = searchParams.get("view") === "new";
   const [format, setFormat] = useState<ExportFormat>("coco");
   const [trainPercent, setTrainPercent] = useState("80");
   const [validPercent, setValidPercent] = useState("10");
@@ -149,25 +196,24 @@ export function ExportsScreen() {
   const exportId = rawExportId?.trim() || null;
   const hasExportLocator = rawExportId !== null;
   const invalidExportLocator = hasExportLocator && exportId === null;
-  const dashboard = useDashboard(!hasExportLocator);
+  const dashboard = useDashboard(!hasExportLocator && selectedRunId === null);
   const exportQuery = useTrackedExport(exportId);
   const trackedRunId = exportQuery.data?.run_id ?? null;
-  const runQuery = useTrackedRun(trackedRunId);
+  const runQuery = useTrackedRun(hasExportLocator ? trackedRunId : selectedRunId);
   const dashboardRunId = dashboard.data?.run?.id ?? null;
   const latestExportQuery = useLatestExport(
-    hasExportLocator || startingFresh ? null : dashboardRunId,
+    hasExportLocator || selectedRunId !== null || startingFresh ? null : dashboardRunId,
   );
   const createMutation = useCreateExport((created) => {
-    setStartingFresh(false);
     setSearchParams({ export_id: created.id });
   });
   const completeMutation = useCompleteRun();
 
   useEffect(() => {
-    if (!hasExportLocator && !startingFresh && latestExportQuery.data != null) {
+    if (!hasExportLocator && selectedRunId === null && !startingFresh && latestExportQuery.data != null) {
       setSearchParams({ export_id: latestExportQuery.data.id }, { replace: true });
     }
-  }, [hasExportLocator, latestExportQuery.data, setSearchParams, startingFresh]);
+  }, [hasExportLocator, selectedRunId, latestExportQuery.data, setSearchParams, startingFresh]);
 
   if (invalidExportLocator) {
     return (
@@ -192,6 +238,9 @@ export function ExportsScreen() {
     if (exportQuery.isPending || exportQuery.data === undefined) {
       return <Loading label="Loading the export status…" />;
     }
+  }
+
+  if (hasExportLocator || selectedRunId !== null) {
     if (runQuery.isError) {
       const failure = describeApiError(runQuery.error);
       return (
@@ -207,10 +256,10 @@ export function ExportsScreen() {
     }
   }
 
-  if (!hasExportLocator && dashboard.isPending) {
+  if (!hasExportLocator && selectedRunId === null && dashboard.isPending) {
     return <Loading label="Loading the run to export…" />;
   }
-  if (!hasExportLocator && dashboard.isError) {
+  if (!hasExportLocator && selectedRunId === null && dashboard.isError) {
     const failure = describeApiError(dashboard.error);
     return (
       <FatalError
@@ -222,7 +271,7 @@ export function ExportsScreen() {
   }
 
   const dashboardRun = dashboard.data?.run ?? null;
-  const run = hasExportLocator ? (runQuery.data ?? null) : dashboardRun;
+  const run = hasExportLocator || selectedRunId !== null ? (runQuery.data ?? null) : dashboardRun;
 
   if (run === null) {
     return (
@@ -231,6 +280,17 @@ export function ExportsScreen() {
         title="No run to export"
       />
     );
+  }
+
+  if (!hasExportLocator && selectedRunId !== null && !startingFresh) {
+    return <ExportHistoryPanel run={run}
+      onShow={(id) => setSearchParams({ export_id: id })}
+      onConfigure={() => {
+        createMutation.reset();
+        setFormError(null);
+        setSearchParams({ run_id: run.id, view: "new" });
+      }}
+    />;
   }
 
   if (!hasExportLocator && !startingFresh && latestExportQuery.isError) {
@@ -277,18 +337,18 @@ export function ExportsScreen() {
     setFormError(null);
     createMutation.mutate(request);
   };
-  const configureNewExport = () => {
-    createMutation.reset();
-    setFormError(null);
-    setStartingFresh(true);
-    setSearchParams({});
-  };
   const activeExport = hasExportLocator ? exportQuery.data : undefined;
   const busy = createMutation.isPending || completeMutation.isPending;
 
   return (
-    <div className="df-exports">
-      <RunSummary run={run} />
+    <div className={hasExportLocator ? "df-exports df-exports--overview" : "df-exports"}>
+      <div className="df-exports__back">
+        <Button variant="muted" size="sm" onClick={() => setSearchParams({ run_id: run.id })}>
+          Back to exports
+        </Button>
+      </div>
+      {/* FE-046: with an export open, the run sits in the export header. */}
+      {hasExportLocator ? null : <RunSummary run={run} />}
 
       {!hasExportLocator ? (
         <Panel
@@ -394,7 +454,6 @@ export function ExportsScreen() {
             onComplete={() =>
               completeMutation.mutate({ expectedVersion: run.version, runId: run.id })
             }
-            onNewExport={configureNewExport}
             run={run}
           />
           {isCompletedExportStatus(activeExport.status) ? (

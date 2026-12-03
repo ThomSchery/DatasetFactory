@@ -111,3 +111,12 @@
   font-weight: var(--font-weight-light);
   pointer-events: none;
 }
+
+select.df-field__control {
+  appearance: none;
+}
+
+@media (forced-colors: active) {
+  select.df-field__control { appearance: auto; }
+  select.df-field__control + .df-field__suffix { display: none; }
+}

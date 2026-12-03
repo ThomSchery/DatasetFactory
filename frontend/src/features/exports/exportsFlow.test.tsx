@@ -409,7 +409,9 @@ describe("export lifecycle", () => {
     current = exportFixture();
     await tick(RUN_POLL_INTERVAL_MS);
     expect(exportGets).toBe(3);
-    expect(screen.getByRole("region", { name: "COCO export result" })).toHaveTextContent(
+    // FE-046: the sources have their own panel beside the result.
+    expect(screen.getByRole("region", { name: "COCO export result" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Annotation sources" })).toHaveTextContent(
       "A count of where boxes came from, not a measure of OCR accuracy.",
     );
 
@@ -452,8 +454,8 @@ describe("completed and failed exports", () => {
     renderApp(["/exports"]);
     await user.click(await screen.findByRole("button", { name: "Start export" }));
 
-    expect(await screen.findByRole("button", { name: "Configure a new export" })).toBeEnabled();
-    expect(screen.getByRole("status")).toHaveTextContent(`Code: ${code}.`);
+    expect(await screen.findByRole("button", { name: "Back to exports" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(`Code: ${code}.`));
   });
 
   it("shows source counts as provenance and never exposes an absolute output path", async () => {
@@ -579,5 +581,43 @@ describe("explicit run completion", () => {
     expect(screen.getByRole("region", { name: "COCO export result" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Annotation sources" })).getByText("OCR"))
       .toBeInTheDocument();
+  });
+});
+
+describe("FE-047 open the export folder", () => {
+  it("asks the local backend to show the folder and explains a refusal", async () => {
+    const user = userEvent.setup();
+    const opened: string[] = [];
+    let refuse = false;
+    stubFetch((url, init) => {
+      if (url.endsWith("/api/v1/exports/export-1/open-folder") && init?.method === "POST") {
+        opened.push(url);
+        return refuse
+          ? { status: 503, body: errorEnvelope("folder_opener_unavailable") }
+          : { status: 204 };
+      }
+      if (url.endsWith("/api/v1/exports/export-1")) {
+        return { status: 200, body: exportFixture() };
+      }
+      if (url.endsWith("/api/v1/runs/run-1")) {
+        return { status: 200, body: reviewRun() };
+      }
+      return { status: 404, body: errorEnvelope("unexpected_request") };
+    });
+    renderApp(["/exports?export_id=export-1"]);
+
+    const result = await screen.findByRole("region", { name: "COCO export result" });
+    const open = within(result).getByRole("button", { name: "Open folder in the file manager" });
+    await user.click(open);
+    await waitFor(() => {
+      expect(opened).toHaveLength(1);
+    });
+    expect(within(result).queryByRole("alert")).toBeNull();
+
+    refuse = true;
+    await user.click(open);
+    expect(await within(result).findByRole("alert")).toHaveTextContent(
+      "The folder could not be shown in the file manager.",
+    );
   });
 });

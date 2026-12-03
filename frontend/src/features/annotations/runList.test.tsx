@@ -48,7 +48,10 @@ it("shows persisted review progress and distinguishes a completed export", async
 
   const quake = (await screen.findByText("Quake Champions")).closest("li");
   expect(quake).not.toBeNull();
-  expect(within(quake as HTMLElement).getByText("Rejected: 3")).toBeInTheDocument();
+  // FE-046: the counts are label/value pairs on the run tile.
+  expect(
+    within(quake as HTMLElement).getByText("Rejected").closest(".df-data-list__item"),
+  ).toHaveTextContent("Rejected3");
   expect(within(quake as HTMLElement).getByText("Pending annotations")).toBeInTheDocument();
   expect(within(quake as HTMLElement).getByText("120")).toBeInTheDocument();
   expect(within(quake as HTMLElement).getByRole("progressbar")).toHaveAttribute("value", "3");
@@ -280,5 +283,73 @@ describe("deleting a run (FE-031)", () => {
       },
       { timeout: RUN_POLL_INTERVAL_MS + 2000 },
     );
+  });
+});
+
+describe("FE-048 viewing the exports already made", () => {
+  it("offers View exports only on an exported run and opens its history before choosing a result", async () => {
+    const user = userEvent.setup();
+    const older = exportFixture({ id: "export-0", input_revision: 3, run_id: "run-2" });
+    const newest = exportFixture({ id: "export-1", run_id: "run-2" });
+    stubFetch((url) => {
+      if (url.includes("/api/v1/exports/latest?run_id=run-2")) {
+        return { status: 200, body: newest };
+      }
+      if (url.includes("/api/v1/exports?run_id=run-2")) {
+        return { status: 200, body: [newest, older] };
+      }
+      if (url.endsWith("/api/v1/exports/export-1")) {
+        return { status: 200, body: newest };
+      }
+      if (url.endsWith("/api/v1/exports/export-0")) {
+        return { status: 200, body: older };
+      }
+      if (url.endsWith("/runs/run-2")) {
+        return { status: 200, body: runFixture({ id: "run-2", status: "review_ready" }) };
+      }
+      if (url.includes("/runs?")) {
+        return {
+          status: 200,
+          body: {
+            items: [
+              runSummaryFixture(),
+              runSummaryFixture({ id: "run-2", profile_name: "Arena", exported: true }),
+            ],
+            page: 1,
+            page_size: 20,
+            total: 2,
+          },
+        };
+      }
+      return { status: 404, body: {} };
+    });
+
+    const app = renderApp(["/annotations"]);
+    await screen.findByText("Arena");
+    expect(screen.queryByRole("button", { name: "View exports of run run-1" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "View exports of run run-2" }));
+
+    await waitFor(() => {
+      expect(app.router.state.location.search).toBe("?run_id=run-2");
+    });
+    const history = await screen.findByRole("region", { name: "Exports of this run" });
+    expect(await within(history).findAllByRole("listitem")).toHaveLength(2);
+    expect(within(history).getByRole("button", { name: "Show export export-0" })).toBeEnabled();
+    expect(within(history).getByRole("button", { name: "Show export export-1" })).toBeEnabled();
+
+    // An earlier export opens in place.
+    await user.click(within(history).getByRole("button", { name: "Show export export-0" }));
+    await waitFor(() => {
+      expect(app.router.state.location.search).toBe("?export_id=export-0");
+    });
+    expect(await screen.findByRole("region", { name: "Current export" })).toHaveTextContent(
+      "Revision 3",
+    );
+    await user.click(screen.getByRole("button", { name: "Back to exports" }));
+    await user.click(await screen.findByRole("button", { name: "Configure a new export" }));
+    expect(await screen.findByRole("button", { name: "Start export" })).toBeEnabled();
+    expect(app.router.state.location.search).toBe("?run_id=run-2&view=new");
+    await user.click(screen.getByRole("button", { name: "Back to exports" }));
+    expect(await screen.findByRole("region", { name: "Exports of this run" })).toBeVisible();
   });
 });

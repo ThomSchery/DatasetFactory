@@ -1,9 +1,11 @@
-.df-run-list, .df-run-list__items, .df-run-list__identity, .df-run-list__progress {
+.df-run-list, .df-run-list__items {
   display: grid;
   min-width: 0;
 }
+/* FE-046 (Option C): tiles in a grid; one column on a phone. */
 .df-run-list__items {
-  gap: var(--toolbar-gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--workspace-switch-width)), 1fr));
+  gap: var(--size-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -16,63 +18,141 @@
   letter-spacing: normal;
 }
 .df-run-list__note { margin: 0; color: var(--color-text-weak-default); font-size: var(--font-size-xs); }
-.df-run-list__row {
-  display: grid;
-  gap: var(--panel-padding) var(--card-column-gap);
-  align-items: center;
-  padding: var(--size-sm) var(--card-column-gap);
-  border: var(--border-width-default) solid var(--color-workspace-outline);
-  border-radius: var(--radius-panel);
-  background: var(--color-workspace-row);
-}
-.df-run-list__row:hover { border-color: var(--color-stroke-control-default); }
-.df-run-list__identity > span, .df-run-list__review-counts {
-  color: var(--color-text-weak-default);
-  font: var(--font-size-caption)/var(--line-height-standard) var(--font-family-mono);
-  overflow-wrap: anywhere;
-}
-.df-run-list__row .df-data-list--columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.df-run-list__row .df-data-list__hint { display: none; }
-.df-run-list__actions, .df-run-list__review-counts, .df-run-list__badges, .df-run-list__pagination {
+.df-run-list__pagination {
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   gap: var(--size-xs);
 }
-.df-run-list__progress { gap: var(--element-gap-md); }
-.df-run-list__actions > .df-button { flex: 1; min-height: var(--shell-nav-control); }
-/* Delete: the card's outlined button with a red label; under the pointer the
-   outline and fill turn to the error colours instead of the neutral hover. */
-.df-run-list__identity .df-run-list__delete {
-  justify-self: start;
+
+/* --- the run tile ---------------------------------------------------------- */
+.df-run-card {
+  display: grid;
+  align-content: start;
+  gap: var(--size-sm);
+  min-width: 0;
+  padding: var(--size-md);
+  border: var(--border-width-default) solid var(--color-stroke-panel-default);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-neutral-default);
+}
+.df-run-card:hover { border-color: var(--color-stroke-control-default); }
+
+.df-run-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--size-xs);
+}
+.df-run-card__title { display: grid; gap: var(--size-xxs); min-width: 0; }
+.df-run-card__title strong {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.df-run-card__title span { color: var(--color-text-weak-default); font-size: var(--font-size-xs); }
+
+.df-run-card__body {
+  display: flex;
+  align-items: center;
+  gap: var(--size-md);
+  min-width: 0;
+}
+/* The ring: the accent arc for the reviewed share on the page surface. */
+.df-run-card__ring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-3xl);
+  height: var(--size-3xl);
+  border-radius: var(--radius-pill);
+  background: conic-gradient(
+    var(--color-fill-brand-impeccable) var(--df-run-progress, 0%),
+    var(--color-background-primary-default) 0
+  );
+}
+.df-run-card__ring > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--size-3xl) - 2 * var(--size-xs));
+  height: calc(var(--size-3xl) - 2 * var(--size-xs));
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-neutral-default);
+  line-height: var(--line-height-tight);
+}
+.df-run-card__ring strong { font-size: var(--font-size-md); font-variant-numeric: tabular-nums; }
+.df-run-card__ring small { color: var(--color-text-weak-default); font-size: var(--font-size-caption); }
+
+/* The counts: label and value on one line each. */
+.df-run-card .df-data-list { flex: 1; gap: var(--size-xxs); min-width: 0; }
+.df-run-card .df-data-list__item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--size-sm);
+  align-items: baseline;
+}
+.df-run-card .df-data-list__value { font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
+.df-run-card .df-data-list__hint { display: none; }
+
+.df-run-card__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--size-xs);
+}
+/* FE-048: "View exports" — a full-width quiet row under the two actions. */
+.df-run-card .df-run-card__exports {
+  grid-column: 1 / -1;
   min-height: var(--shell-nav-control);
-  margin-top: var(--size-xs);
-  color: var(--color-status-error-default);
+  border-color: var(--color-stroke-panel-default);
+  color: var(--color-text-weak-default);
 }
-.df-run-list__identity .df-run-list__delete .df-icon,
-.df-run-list__identity .df-run-list__delete:hover:not(:disabled) .df-icon {
-  width: var(--size-sm);
-  height: var(--size-sm);
-  color: currentcolor;
+.df-run-card .df-run-card__exports:hover:not(:disabled) { color: var(--color-text-strong-default); }
+.df-run-card .df-run-card__exports .df-button__content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-xxs);
 }
-.df-run-list__identity .df-run-list__delete:hover:not(:disabled),
-.df-run-list__identity .df-run-list__delete:active:not(:disabled) {
-  border-color: var(--color-status-error-default);
+.df-run-card .df-run-card__exports .df-icon { width: var(--size-sm); height: var(--size-sm); }
+
+.df-run-card__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--size-xs);
+  min-width: 0;
+  padding-top: var(--size-xs);
+  border-top: var(--border-width-default) solid var(--color-stroke-panel-default);
+}
+.df-run-card__footer .df-status-badge--brand {
+  color: var(--color-icon-strong-default);
+  border-color: var(--color-fill-brand-impeccable);
+}
+.df-run-card__id {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-weak-default);
+  font: var(--font-size-caption) / var(--line-height-standard) var(--font-family-mono);
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Delete: a quiet trash glyph; red under the pointer. */
+.df-run-card .df-run-card__delete {
+  flex: none;
+  width: var(--shell-nav-control);
+  min-width: var(--shell-nav-control);
+  min-height: var(--shell-nav-control);
+  padding-inline: var(--size-none);
+  border-color: var(--color-surface-transparent);
+  background: var(--color-surface-transparent);
+  color: var(--color-text-weak-default);
+}
+.df-run-card .df-run-card__delete .df-icon { width: var(--size-sm); height: var(--size-sm); }
+.df-run-card .df-run-card__delete:hover:not(:disabled) {
+  border-color: var(--color-surface-transparent);
   background: var(--color-status-error-soft);
   color: var(--color-status-error-default);
 }
-.df-run-list__error { grid-column: 1 / -1; }
-.df-run-list__badges { justify-content: center; }
-.df-run-list__badges .df-status-badge--brand { color: var(--color-icon-strong-default); border-color: var(--color-fill-brand-impeccable); }
-.df-run-list__pagination { justify-content: center; }
-@media (min-width: 576px) {
-  .df-run-list__row .df-data-list--columns { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (min-width: 1200px) {
-  .df-run-list__row { grid-template-columns: minmax(0, 1.5fr) 1.1fr .7fr .6fr .9fr minmax(0, 1.6fr) auto; }
-  .df-run-list__row .df-data-list--columns { display: contents; }
-  .df-run-list__actions { min-width: var(--card-actions-width); flex-direction: column; align-items: stretch; }
-}
-
-.df-run-list__identity strong { font-size: var(--font-size-md); }
-.df-run-list__row .df-ui-state__progress-label { font-size: var(--font-size-xs); }
+.df-run-list__error { min-width: 0; }

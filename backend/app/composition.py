@@ -4,7 +4,12 @@ import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from backend.app.access.desktop import LocalFilePicker, SystemFilePicker
+from backend.app.access.desktop import (
+    FolderOpener,
+    LocalFilePicker,
+    SystemFilePicker,
+    SystemFolderOpener,
+)
 from backend.app.access.media.image import ReferenceImageProbe
 from backend.app.access.media.probe import FfprobeMediaProbe, ProcessTreeRunner
 from backend.app.access.media.processing import MediaProcessingAccess
@@ -94,6 +99,7 @@ def build_composition(
     disk_space: DiskSpaceReader | None = None,
     ocr_engine: OcrEngine | None = None,
     file_picker: LocalFilePicker | None = None,
+    folder_opener: FolderOpener | None = None,
 ) -> CompositionRoot:
     """Build the local application graph after filesystem and schema initialization."""
     workspace = Workspace(settings.workspace_dir, settings.cache_dir)
@@ -245,6 +251,7 @@ def build_composition(
         CocoExportEngine(),
         ExportRepository(database, workspace),
         logger,
+        folder_opener=folder_opener or SystemFolderOpener(workspace),
     )
     dashboard_use_cases = DashboardUseCases(projects, profiles, runs, frames, status)
     workflow_recovery = WorkflowRecovery(runs, checkpoints)

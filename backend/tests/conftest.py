@@ -8,6 +8,7 @@ from typing import ClassVar
 
 import pytest
 
+from backend.app.access.desktop import DisabledFolderOpener
 from backend.app.access.status.probe import ProbeResult
 from backend.app.access.store.migrations import upgrade_database
 from backend.app.composition import CompositionRoot, build_composition
@@ -78,7 +79,12 @@ def composition(
 ) -> Iterator[CompositionRoot]:
     settings.workspace_dir.mkdir(parents=True)
     shutil.copy2(migrated_database_template, settings.database_path)
-    root = build_composition(settings, resource_probe=AvailableResourceProbe())
+    # FE-047: tests never open a real file manager window.
+    root = build_composition(
+        settings,
+        resource_probe=AvailableResourceProbe(),
+        folder_opener=DisabledFolderOpener(),
+    )
     try:
         yield root
     finally:

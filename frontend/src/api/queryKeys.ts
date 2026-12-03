@@ -41,6 +41,8 @@ export const queryKeys = {
   exports: () => ["exports"] as const,
   export: (exportId: string) => ["exports", exportId] as const,
   latestExport: (runId: string) => ["exports", "latest", runId] as const,
+  // FE-048: under `exports()`, so every export event refreshes the history too.
+  runExports: (runId: string) => ["exports", "run", runId] as const,
 } as const;
 
 /**

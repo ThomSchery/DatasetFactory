@@ -306,6 +306,18 @@ const ERROR_COPY: Readonly<Record<string, ErrorCopy>> = {
     message: "An export of this run is already running.",
     action: "Wait for it to finish, then try again.",
   },
+  export_not_completed: {
+    message: "The export has not finished yet.",
+    action: "Wait until it is completed, then open its folder.",
+  },
+  export_folder_missing: {
+    message: "The export folder is no longer in the workspace.",
+    action: "Run a new export to write it again.",
+  },
+  folder_opener_unavailable: {
+    message: "The folder could not be shown in the file manager.",
+    action: "Open the path from the Folder row in your file manager.",
+  },
   no_accepted_frames: {
     message: "The run has no accepted frame to export.",
     action: "Accept at least one frame in review.",

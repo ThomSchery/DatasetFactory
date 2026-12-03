@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router";
 
 import {
@@ -26,7 +26,6 @@ import {
   FatalError,
   InlineError,
   Loading,
-  Progress,
 } from "../../components/common/UiStates";
 import "./RunListScreen.css";
 
@@ -58,66 +57,59 @@ function RunRow({ exportBusy, exportError, exporting, onDelete, onExport, run }:
   // The backend exports only accepted frames and refuses a run without one
   // (`no_accepted_frames`); the button says so before the request.
   const exportFailure = exportError === null ? null : describeApiError(exportError);
+  const total = run.review_counts.total;
+  const reviewedLabel = `Reviewed ${String(reviewed)} of ${String(total)} frames`;
+  const percentage = total > 0 ? Math.round((reviewed / total) * 100) : 0;
 
+  /*
+   * FE-046 (Option C, "kafel"): one tile per run — name, date and rate on
+   * top; a progress ring beside the counts; the two actions side by side; the
+   * review status, the run id and a quiet Delete at the foot.
+   */
   return (
-    <li className="df-run-list__row">
-      <div className="df-run-list__identity">
-        <strong>{run.profile_name}</strong>
-        <span>Run {run.id}</span>
-        <Button
-          aria-label={`Delete run ${run.id}`}
-          disabled={processing}
-          onClick={() => {
-            onDelete(run);
-          }}
-          title={processing ? "Pause or cancel the run before deleting it." : undefined}
-          className="df-run-list__delete"
-          variant="secondary"
+    <li className="df-run-card">
+      <header className="df-run-card__header">
+        <div className="df-run-card__title">
+          <strong>{run.profile_name}</strong>
+          <span>
+            {formatCreatedAt(run.created_at)} · {String(run.interval_ms)} ms
+          </span>
+        </div>
+        {run.exported ? (
+          <StatusBadge srLabel="Export:" tone="success">
+            Exported
+          </StatusBadge>
+        ) : null}
+      </header>
+
+      <div className="df-run-card__body">
+        {/* The ring is the picture; the native progress carries the value. */}
+        <div
+          aria-hidden="true"
+          className="df-run-card__ring"
+          style={{ "--df-run-progress": `${String(percentage)}%` } as CSSProperties}
         >
-          <Icon name="trash" />
-          <span>Delete</span>
-        </Button>
+          <span>
+            <strong>{String(percentage)}%</strong>
+            <small>reviewed</small>
+          </span>
+        </div>
+        <progress aria-label={reviewedLabel} className="df-visually-hidden" max={Math.max(total, 1)} value={reviewed} />
+        <DataList
+          items={[
+            {
+              hint: "Frames that exist in the run, not the planned number.",
+              label: "Frames",
+              value: String(total),
+            },
+            { label: "Accepted", value: String(run.review_counts.accepted) },
+            { label: "Rejected", value: String(run.review_counts.rejected) },
+            { label: "Pending annotations", value: String(run.annotation_counts.proposed) },
+          ]}
+        />
       </div>
 
-      <DataList
-        items={[
-          { label: "Created", value: formatCreatedAt(run.created_at) },
-          { label: "Sample rate", value: `${String(run.interval_ms)} ms` },
-          {
-            hint: "Frames that exist in the run, not the planned number.",
-            label: "Frames",
-            value: String(run.review_counts.total),
-          },
-          { label: "Pending annotations", value: String(run.annotation_counts.proposed) },
-        ]}
-        layout="columns"
-      />
-      <div className="df-run-list__progress">
-        <Progress
-          label={`Reviewed ${String(reviewed)} of ${String(run.review_counts.total)} frames`}
-          max={run.review_counts.total}
-          value={reviewed}
-        />
-        <div className="df-run-list__review-counts">
-          <span>Pending: {String(run.review_counts.pending)}</span>
-          <span>Accepted: {String(run.review_counts.accepted)}</span>
-          <span>Rejected: {String(run.review_counts.rejected)}</span>
-        </div>
-      </div>
-      <div className="df-run-list__actions">
-        <div className="df-run-list__badges">
-          <StatusBadge srLabel="Run status:" tone={status.tone}>
-            {status.label}
-          </StatusBadge>
-          {run.exported ? (
-            <StatusBadge srLabel="Export:" tone="success">
-              Exported
-            </StatusBadge>
-          ) : null}
-        </div>
-        <Button onClick={() => void navigate(annotationsPath(run.id))}>
-          Open review
-        </Button>
+      <div className="df-run-card__actions">
         <Button
           aria-label={exporting ? undefined : `Export to COCO, run ${run.id}`}
           disabled={accepted === 0 || exportBusy}
@@ -135,7 +127,40 @@ function RunRow({ exportBusy, exportError, exporting, onDelete, onExport, run }:
         >
           Export to COCO
         </Button>
+        <Button onClick={() => void navigate(annotationsPath(run.id))}>Open review</Button>
+        {run.exported ? (
+          <Button
+            aria-label={`View exports of run ${run.id}`}
+            className="df-run-card__exports"
+            onClick={() => void navigate(`/exports?run_id=${encodeURIComponent(run.id)}`)}
+            variant="muted"
+          >
+            <Icon name="folder" />
+            <span>View exports</span>
+          </Button>
+        ) : null}
       </div>
+
+      <footer className="df-run-card__footer">
+        <StatusBadge srLabel="Run status:" tone={status.tone}>
+          {status.label}
+        </StatusBadge>
+        <span className="df-run-card__id" title={`Run ${run.id}`}>
+          Run {run.id}
+        </span>
+        <Button
+          aria-label={`Delete run ${run.id}`}
+          className="df-run-card__delete"
+          disabled={processing}
+          onClick={() => {
+            onDelete(run);
+          }}
+          title={processing ? "Pause or cancel the run before deleting it." : "Delete the run"}
+          variant="muted"
+        >
+          <Icon name="trash" />
+        </Button>
+      </footer>
       {exportFailure === null ? null : (
         <div className="df-run-list__error">
           <InlineError

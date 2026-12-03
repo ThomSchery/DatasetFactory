@@ -421,7 +421,22 @@ export function getLatestExport(runId: string, signal?: AbortSignal): Promise<Ex
   });
 }
 
+/** `GET /exports?run_id=` — every export of one run, newest first (FE-048). */
+export function listRunExports(runId: string, signal?: AbortSignal): Promise<Export[]> {
+  return apiRequest<Export[]>("/exports", { query: { run_id: runId }, signal });
+}
+
 /** `GET /exports/{id}` — status, `input_revision`, `error_code`, manifest, output. */
 export function getExport(exportId: string, signal?: AbortSignal): Promise<Export> {
   return apiRequest<Export>(`/exports/${encodeURIComponent(exportId)}`, { signal });
+}
+
+/**
+ * `POST /exports/{id}/open-folder` → `204` (FE-047). The local backend shows
+ * the finished export's own workspace folder in the desktop file manager.
+ */
+export async function openExportFolder(exportId: string): Promise<void> {
+  await apiRequest<undefined>(`/exports/${encodeURIComponent(exportId)}/open-folder`, {
+    method: "POST",
+  });
 }

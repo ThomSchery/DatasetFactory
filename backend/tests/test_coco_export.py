@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import threading
 import time
 from collections import Counter
@@ -15,6 +16,7 @@ from fastapi.testclient import TestClient
 from pycocotools.coco import COCO  # type: ignore[import-untyped]
 from sqlalchemy import select
 
+from backend.app.access.desktop import FolderOpenerError, SystemFolderOpener
 from backend.app.access.store.models import (
     Annotation,
     Category,
@@ -1248,3 +1250,79 @@ def test_export_preserves_character_case(roboflow: bool) -> None:
         0: "e",
         10: "E",
     }
+
+
+class _RecordingFolderOpener:
+    def __init__(self) -> None:
+        self.opened: list[str] = []
+
+    def open(self, relpath: str) -> None:
+        self.opened.append(relpath)
+
+
+def test_open_folder_shows_only_a_completed_export_inside_the_workspace(
+    composition: CompositionRoot,
+    tmp_path: Path,
+) -> None:
+    """FE-047: the backend reveals the export's own folder; no path comes in."""
+    seed = _seed_export(composition, tmp_path)
+    app = create_app(composition.settings, composition=composition)
+    with TestClient(app) as client:
+        unknown = client.post("/api/v1/exports/no-such-export/open-folder")
+        assert unknown.status_code == 404
+        assert unknown.json()["error"]["code"] == "export_not_found"
+
+        created = client.post("/api/v1/exports", json={"run_id": seed.run_id})
+        export_id = created.json()["id"]
+        completed = _wait_for_export(composition.export_use_cases, export_id, expected="completed")
+
+        # The test composition has no desktop: a clear 503, not a crash.
+        headless = client.post(f"/api/v1/exports/{export_id}/open-folder")
+        assert headless.status_code == 503
+        assert headless.json()["error"]["code"] == "folder_opener_unavailable"
+
+        recorder = _RecordingFolderOpener()
+        composition.export_use_cases._folder_opener = recorder
+        opened = client.post(f"/api/v1/exports/{export_id}/open-folder")
+        assert opened.status_code == 204, opened.text
+        assert recorder.opened == [completed["output_relpath"]]
+
+        output = composition.workspace.resolve_relpath(str(completed["output_relpath"]))
+        shutil.rmtree(output)
+        composition.export_use_cases._folder_opener = SystemFolderOpener(composition.workspace)
+        missing = client.post(f"/api/v1/exports/{export_id}/open-folder")
+        assert missing.status_code == 404
+        assert missing.json()["error"]["code"] == "export_folder_missing"
+
+
+def test_system_folder_opener_refuses_paths_outside_the_workspace(
+    composition: CompositionRoot,
+) -> None:
+    opener = SystemFolderOpener(composition.workspace)
+    for relpath in ("../outside", str(Path(composition.workspace.root).anchor) + "Windows"):
+        with pytest.raises(FolderOpenerError) as refused:
+            opener.open(relpath)
+        assert refused.value.code == "folder_missing"
+
+
+def test_export_list_returns_every_export_of_a_run_newest_first(
+    composition: CompositionRoot,
+    tmp_path: Path,
+) -> None:
+    """FE-048: the run tile's "View exports" lists the run's whole history."""
+    seed = _seed_export(composition, tmp_path)
+    app = create_app(composition.settings, composition=composition)
+    with TestClient(app) as client:
+        assert client.get("/api/v1/exports", params={"run_id": seed.run_id}).json() == []
+        ids = []
+        for _ in range(2):
+            created = client.post("/api/v1/exports", json={"run_id": seed.run_id})
+            ids.append(created.json()["id"])
+            _wait_for_export(composition.export_use_cases, ids[-1], expected="completed")
+
+        listed = client.get("/api/v1/exports", params={"run_id": seed.run_id})
+        assert listed.status_code == 200, listed.text
+        assert [item["id"] for item in listed.json()] == list(reversed(ids))
+        assert all(item["status"] == "completed" for item in listed.json())
+        assert client.get("/api/v1/exports", params={"run_id": "other-run"}).json() == []
+        assert client.get("/api/v1/exports").status_code == 400

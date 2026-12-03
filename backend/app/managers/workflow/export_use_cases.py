@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Literal, Protocol
 from uuid import uuid4
 
+from backend.app.access.desktop import DisabledFolderOpener, FolderOpener, FolderOpenerError
 from backend.app.access.store.repositories.exports import (
     ExportImageFile,
     ExportNotFoundError,
@@ -90,11 +91,13 @@ class ExportUseCases:
         logger: logging.Logger,
         *,
         clock: Callable[[], datetime] | None = None,
+        folder_opener: FolderOpener | None = None,
     ) -> None:
         self._engine = engine
         self._exports = exports
         self._logger = logger
         self._clock = clock or (lambda: datetime.now(UTC))
+        self._folder_opener: FolderOpener = folder_opener or DisabledFolderOpener()
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="coco-export")
         self._closed = False
 
@@ -137,9 +140,28 @@ class ExportUseCases:
         except Exception as exc:
             raise self._translate(exc) from exc
 
+    def open_export_folder(self, export_id: str) -> None:
+        """Show a finished export's folder in the desktop file manager (FE-047)."""
+        record = self.get_export(export_id)
+        if record.status != "completed" or record.output_relpath is None:
+            raise ExportUseCaseError("export_not_completed")
+        try:
+            self._folder_opener.open(record.output_relpath)
+        except FolderOpenerError as error:
+            raise ExportUseCaseError(
+                "export_folder_missing" if error.code == "folder_missing" else error.code
+            ) from error
+
     def get_latest_export(self, run_id: str) -> ExportRecord | None:
         try:
             return self._exports.latest_for_run(run_id)
+        except Exception as exc:
+            raise self._translate(exc) from exc
+
+    def list_exports(self, run_id: str) -> list[ExportRecord]:
+        """Every export of one run, newest first (FE-048)."""
+        try:
+            return self._exports.list_for_run(run_id)
         except Exception as exc:
             raise self._translate(exc) from exc
 

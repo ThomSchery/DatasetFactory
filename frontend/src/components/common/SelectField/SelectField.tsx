@@ -1,5 +1,6 @@
 import type { Ref, SelectHTMLAttributes } from "react";
 
+import { Icon } from "../Icon";
 import { Field, type FieldWidth } from "../Field";
 
 export interface SelectOption {
@@ -38,6 +39,7 @@ export function SelectField({
   return (
     <Field description={description} error={error} label={label} width={width}>
       {(control) => (
+        <div className="df-field__affix">
         <select {...selectProps} {...control} ref={ref}>
           {placeholder === undefined ? null : (
             <option disabled value="">
@@ -50,6 +52,8 @@ export function SelectField({
             </option>
           ))}
         </select>
+        <span className="df-field__suffix"><Icon name="chevron-down" /></span>
+        </div>
       )}
     </Field>
   );

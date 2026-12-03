@@ -392,6 +392,16 @@ class ExportRepository:
             )
             return None if export is None else self._record(export)
 
+    def list_for_run(self, run_id: str) -> list[ExportRecord]:
+        """Every export of one run, newest first (FE-048)."""
+        with self._database.session() as session:
+            exports = session.scalars(
+                select(Export)
+                .where(Export.run_id == run_id)
+                .order_by(Export.created_at.desc(), Export.id.desc())
+            )
+            return [self._record(export) for export in exports]
+
     @staticmethod
     def _record(export: Export) -> ExportRecord:
         manifest = json.loads(export.manifest_json) if export.manifest_json else None

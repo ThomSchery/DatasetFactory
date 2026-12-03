@@ -2,7 +2,7 @@ from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import Field, model_validator
 
 from backend.app.api.errors import ErrorEnvelope, StrictModel, error_envelope
@@ -53,12 +53,14 @@ def _export_response(record: ExportRecord) -> ExportResponse:
 
 
 def _export_error(request: Request, error: ExportUseCaseError) -> JSONResponse:
-    if error.code in {"run_not_found", "export_not_found"}:
+    if error.code in {"run_not_found", "export_not_found", "export_folder_missing"}:
         status_code = 404
-    elif error.code == "export_running":
+    elif error.code in {"export_running", "export_not_completed"}:
         status_code = 409
     elif error.code in {"export_unavailable", "export_persistence_failed"}:
         status_code = 500
+    elif error.code == "folder_opener_unavailable":
+        status_code = 503
     else:
         status_code = 400
     envelope = error_envelope(
@@ -105,6 +107,18 @@ def create_exports_router(export_provider: ExportProvider) -> APIRouter:
         except ExportUseCaseError as error:
             return _export_error(request, error)
 
+    @router.get("", response_model=list[ExportResponse])
+    def list_exports(
+        run_id: Annotated[str, Query(min_length=1)],
+        request: Request,
+        exports: Annotated[ExportUseCases, Depends(export_provider)],
+    ) -> list[ExportResponse] | JSONResponse:
+        # Authorization policy: local-public. FE-048: one run's exports, newest first.
+        try:
+            return [_export_response(record) for record in exports.list_exports(run_id)]
+        except ExportUseCaseError as error:
+            return _export_error(request, error)
+
     @router.get("/latest", response_model=ExportResponse | None)
     def get_latest_export(
         run_id: Annotated[str, Query(min_length=1)],
@@ -127,5 +141,27 @@ def create_exports_router(export_provider: ExportProvider) -> APIRouter:
             return _export_response(exports.get_export(export_id))
         except ExportUseCaseError as error:
             return _export_error(request, error)
+
+    @router.post(
+        "/{export_id}/open-folder",
+        status_code=204,
+        responses={
+            404: {"model": ErrorEnvelope},
+            409: {"model": ErrorEnvelope},
+            503: {"model": ErrorEnvelope},
+        },
+    )
+    def open_export_folder(
+        export_id: str,
+        request: Request,
+        exports: Annotated[ExportUseCases, Depends(export_provider)],
+    ) -> Response:
+        # Authorization policy: local-public. FE-047: the backend shows the
+        # export's own workspace folder; no path enters from the client.
+        try:
+            exports.open_export_folder(export_id)
+        except ExportUseCaseError as error:
+            return _export_error(request, error)
+        return Response(status_code=204)
 
     return router
